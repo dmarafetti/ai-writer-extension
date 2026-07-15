@@ -1,4 +1,5 @@
 import { defineBackground } from 'wxt/sandbox';
+import { DEFAULT_PROMPTS } from '../lib/prompts';
 
 function isSingleWord(text: string): boolean {
   return text.trim().split(/\s+/).length === 1;
@@ -102,17 +103,6 @@ export default defineBackground(() => {
   });
 
   // ── AI Processing ───────────────────────────────────────────────────────────
-  const DEFAULT_PROMPTS: Record<string, string> = {
-    fix_grammar:  'Fix grammar and spelling errors in this text. Return ONLY a JSON array with 2-3 corrected versions. Text: "{{text}}"',
-    improve:      'Improve the writing quality of this text. Return ONLY a JSON array with 3 improved versions. Text: "{{text}}"',
-    shorten:      'Shorten this text while preserving meaning. Return ONLY a JSON array with 2-3 shorter versions. Text: "{{text}}"',
-    formal:       'Rewrite this text in a more formal tone. Return ONLY a JSON array with 2-3 formal versions. Text: "{{text}}"',
-    casual:       'Rewrite this text in a casual, friendly tone. Return ONLY a JSON array with 2-3 casual versions. Text: "{{text}}"',
-    synonyms:     'Give synonyms for this word, in its language. Return ONLY a JSON array with 3-5 synonyms. Word: "{{text}}"',
-    antonyms:     'Give antonyms for this word, in its language. Return ONLY a JSON array with 3-5 antonyms. Word: "{{text}}"',
-    translate_en: 'Translate this text to English. Return ONLY a JSON array with 2-3 translation options. Text: "{{text}}"',
-    translate_es: 'Translate this text to Spanish. Return ONLY a JSON array with 2-3 translation options. Text: "{{text}}"',
-  };
 
   interface StoredSettings {
     provider?: 'anthropic' | 'openai';
@@ -137,7 +127,7 @@ export default defineBackground(() => {
     const provider = settings.provider || 'anthropic';
     const raw = provider === 'anthropic'
       ? await callAnthropic(settings.apiKey, settings.model || 'claude-sonnet-4-20250514', prompt)
-      : await callOpenAI(settings.apiKey, settings.model || 'gpt-4o', prompt);
+      : await callOpenAI(settings.apiKey, settings.model || 'gpt-5.6-sol', prompt);
 
     return parseSuggestions(raw);
   }
@@ -172,6 +162,8 @@ export default defineBackground(() => {
       body: JSON.stringify({
         model,
         messages: [{ role: 'user', content: prompt }],
+        // Reasoning models only — gpt-4* rejects this parameter.
+        ...(/^(gpt-5|o\d)/.test(model) ? { reasoning_effort: 'medium' } : {}),
       }),
     });
     const data = await res.json();

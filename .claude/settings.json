@@ -6,7 +6,8 @@
       "Read(//Users/diego/Development/**)",
       "Bash(python3 -c \"import json;print\\(json.load\\(open\\('.output/chrome-mv3/manifest.json'\\)\\).get\\('options_ui'\\)\\)\")",
       "Bash(npm run *)",
-      "Bash(python3 -)"
+      "Bash(python3 -)",
+      "Bash(sips -g pixelWidth -g pixelHeight ~/Downloads/Gemini_Generated_Image_y2fvk7y2fvk7y2fv.png)"
     ]
   }
 }

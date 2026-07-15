@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
+import { DEFAULT_PROMPTS } from '../../lib/prompts';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 type Provider = 'anthropic' | 'openai';
@@ -18,19 +19,20 @@ const ANTHROPIC_MODELS = [
 ];
 
 const OPENAI_MODELS = [
-  { value: 'gpt-4o', label: 'GPT-4o (recommended)' },
+  { value: 'gpt-5.6-sol', label: 'GPT-5.6 Sol (recommended)' },
+  { value: 'gpt-4o', label: 'GPT-4o' },
   { value: 'gpt-4o-mini', label: 'GPT-4o Mini (fast)' },
   { value: 'gpt-4-turbo', label: 'GPT-4 Turbo' },
 ];
 
 const ACTIONS = [
-  { id: 'fix_grammar', label: '✏️ Fix grammar', placeholder: 'Fix grammar and spelling errors in this text. Return ONLY a JSON array with 2-3 corrected versions. Text: "{{text}}"' },
-  { id: 'improve', label: '✨ Improve writing', placeholder: 'Improve the writing quality of this text. Return ONLY a JSON array with 3 improved versions. Text: "{{text}}"' },
-  { id: 'shorten', label: '✂️ Shorten', placeholder: 'Shorten this text while preserving meaning. Return ONLY a JSON array with 2-3 shorter versions. Text: "{{text}}"' },
-  { id: 'formal', label: '👔 Formal tone', placeholder: 'Rewrite this text in a more formal tone. Return ONLY a JSON array with 2-3 formal versions. Text: "{{text}}"' },
-  { id: 'casual', label: '😊 Casual tone', placeholder: 'Rewrite this text in a casual, friendly tone. Return ONLY a JSON array with 2-3 casual versions. Text: "{{text}}"' },
-  { id: 'translate_en', label: '🌐 Translate to English', placeholder: 'Translate this text to English. Return ONLY a JSON array with 2-3 translation options. Text: "{{text}}"' },
-  { id: 'translate_es', label: '🌐 Translate to Spanish', placeholder: 'Translate this text to Spanish. Return ONLY a JSON array with 2-3 translation options. Text: "{{text}}"' },
+  { id: 'fix_grammar', label: '✏️ Fix grammar' },
+  { id: 'improve', label: '✨ Improve writing' },
+  { id: 'shorten', label: '✂️ Shorten' },
+  { id: 'formal', label: '👔 Formal tone' },
+  { id: 'casual', label: '😊 Casual tone' },
+  { id: 'translate_en', label: '🌐 Translate to English' },
+  { id: 'translate_es', label: '🌐 Translate to Spanish' },
 ];
 
 // ── Main Options Component ────────────────────────────────────────────────────
@@ -60,7 +62,14 @@ export default function Options() {
   }, []);
 
   const handleSave = useCallback(() => {
-    chrome.storage.sync.set(settings, () => {
+    // Only persist prompts that actually differ from the defaults, so
+    // future default updates still reach users who didn't customize.
+    const customPrompts = Object.fromEntries(
+      Object.entries(settings.customPrompts).filter(
+        ([id, prompt]) => prompt.trim() && prompt.trim() !== DEFAULT_PROMPTS[id]?.trim()
+      )
+    );
+    chrome.storage.sync.set({ ...settings, customPrompts }, () => {
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     });
@@ -157,7 +166,7 @@ export default function Options() {
                     onClick={() => setSettings((s) => ({
                       ...s,
                       provider: p,
-                      model: p === 'anthropic' ? 'claude-sonnet-4-20250514' : 'gpt-4o',
+                      model: p === 'anthropic' ? 'claude-sonnet-4-20250514' : 'gpt-5.6-sol',
                       apiKey: '',
                     }))}
                   />
@@ -244,7 +253,7 @@ export default function Options() {
           <div>
             <div style={{ marginBottom: 16, fontSize: 12, color: '#8b949e', fontFamily: 'system-ui, sans-serif', lineHeight: 1.6 }}>
               Customize the prompts for each action. Use <code style={{ background: '#161b22', border: '1px solid #30363d', padding: '1px 5px', borderRadius: 4, color: '#79c0ff' }}>{'{{text}}'}</code> to insert the selected text.
-              <br />If you leave a field empty, the default prompt is used.
+              <br />Defaults are shown below — edit a prompt to customize it; clearing a field restores the default.
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               {ACTIONS.map((action) => (
@@ -253,12 +262,12 @@ export default function Options() {
                     {action.label}
                   </label>
                   <textarea
-                    value={settings.customPrompts[action.id] || ''}
+                    value={settings.customPrompts[action.id] ?? DEFAULT_PROMPTS[action.id]}
                     onChange={(e) => setSettings((s) => ({
                       ...s,
                       customPrompts: { ...s.customPrompts, [action.id]: e.target.value },
                     }))}
-                    placeholder={action.placeholder}
+                    placeholder="Add custom prompt"
                     rows={3}
                     style={{
                       ...inputStyle,
