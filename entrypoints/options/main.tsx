@@ -24,13 +24,13 @@ const OPENAI_MODELS = [
 ];
 
 const ACTIONS = [
-  { id: 'fix_grammar', label: '✏️ Corregir gramática', placeholder: 'Fix grammar and spelling errors in this text. Return ONLY a JSON array with 2-3 corrected versions. Text: "{{text}}"' },
-  { id: 'improve', label: '✨ Mejorar redacción', placeholder: 'Improve the writing quality of this text. Return ONLY a JSON array with 3 improved versions. Text: "{{text}}"' },
-  { id: 'shorten', label: '✂️ Acortar', placeholder: 'Shorten this text while preserving meaning. Return ONLY a JSON array with 2-3 shorter versions. Text: "{{text}}"' },
-  { id: 'formal', label: '👔 Tono formal', placeholder: 'Rewrite this text in a more formal tone. Return ONLY a JSON array with 2-3 formal versions. Text: "{{text}}"' },
-  { id: 'casual', label: '😊 Tono casual', placeholder: 'Rewrite this text in a casual, friendly tone. Return ONLY a JSON array with 2-3 casual versions. Text: "{{text}}"' },
-  { id: 'translate_en', label: '🌐 Traducir al inglés', placeholder: 'Translate this text to English. Return ONLY a JSON array with 2-3 translation options. Text: "{{text}}"' },
-  { id: 'translate_es', label: '🌐 Traducir al español', placeholder: 'Translate this text to Spanish. Return ONLY a JSON array with 2-3 translation options. Text: "{{text}}"' },
+  { id: 'fix_grammar', label: '✏️ Fix grammar', placeholder: 'Fix grammar and spelling errors in this text. Return ONLY a JSON array with 2-3 corrected versions. Text: "{{text}}"' },
+  { id: 'improve', label: '✨ Improve writing', placeholder: 'Improve the writing quality of this text. Return ONLY a JSON array with 3 improved versions. Text: "{{text}}"' },
+  { id: 'shorten', label: '✂️ Shorten', placeholder: 'Shorten this text while preserving meaning. Return ONLY a JSON array with 2-3 shorter versions. Text: "{{text}}"' },
+  { id: 'formal', label: '👔 Formal tone', placeholder: 'Rewrite this text in a more formal tone. Return ONLY a JSON array with 2-3 formal versions. Text: "{{text}}"' },
+  { id: 'casual', label: '😊 Casual tone', placeholder: 'Rewrite this text in a casual, friendly tone. Return ONLY a JSON array with 2-3 casual versions. Text: "{{text}}"' },
+  { id: 'translate_en', label: '🌐 Translate to English', placeholder: 'Translate this text to English. Return ONLY a JSON array with 2-3 translation options. Text: "{{text}}"' },
+  { id: 'translate_es', label: '🌐 Translate to Spanish', placeholder: 'Translate this text to Spanish. Return ONLY a JSON array with 2-3 translation options. Text: "{{text}}"' },
 ];
 
 // ── Main Options Component ────────────────────────────────────────────────────
@@ -77,9 +77,9 @@ export default function Options() {
         );
       });
       if (response?.success) {
-        setTestResult({ ok: true, msg: `✓ Conexión exitosa. Respuesta: "${response.suggestions[0]}"` });
+        setTestResult({ ok: true, msg: `✓ Connection successful. Response: "${response.suggestions[0]}"` });
       } else {
-        setTestResult({ ok: false, msg: response?.error || 'Error desconocido' });
+        setTestResult({ ok: false, msg: response?.error || 'Unknown error' });
       }
     } catch (e: any) {
       setTestResult({ ok: false, msg: e.message });
@@ -92,23 +92,23 @@ export default function Options() {
 
   return (
     <div style={{
-      minHeight: '100vh',
-      background: '#080808',
-      color: '#e0e0e0',
-      fontFamily: "'SF Mono', 'Fira Code', monospace",
+      width: 640,
+      background: '#0d1117',
+      color: '#c9d1d9',
+      fontFamily: 'system-ui, -apple-system, sans-serif',
     }}>
       {/* Header */}
       <div style={{
-        borderBottom: '1px solid #1a1a1a',
-        padding: '24px 40px',
+        borderBottom: '1px solid #21262d',
+        padding: '16px 24px',
         display: 'flex',
         alignItems: 'center',
         gap: '14px',
-        background: '#0a0a0a',
+        background: '#161b22',
       }}>
         <div style={{
           width: 36, height: 36,
-          background: 'linear-gradient(135deg, #7c6bff, #a78bfa)',
+          background: 'linear-gradient(135deg, #1f6feb, #388bfd)',
           borderRadius: 10,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 18,
@@ -117,22 +117,22 @@ export default function Options() {
           <div style={{ fontFamily: 'system-ui, sans-serif', fontSize: 18, fontWeight: 700, color: '#fff', letterSpacing: '-0.02em' }}>
             AI Writer
           </div>
-          <div style={{ fontSize: 11, color: '#444', fontFamily: 'system-ui, sans-serif' }}>
-            Configuración de la extensión
+          <div style={{ fontSize: 11, color: '#8b949e', fontFamily: 'system-ui, sans-serif' }}>
+            Extension settings
           </div>
         </div>
       </div>
 
-      <div style={{ maxWidth: 680, margin: '0 auto', padding: '32px 40px' }}>
+      <div style={{ padding: '20px 24px 24px' }}>
         {/* Tabs */}
-        <div style={{ display: 'flex', gap: 4, marginBottom: 28, background: '#111', borderRadius: 8, padding: 4, width: 'fit-content' }}>
+        <div style={{ display: 'flex', gap: 4, marginBottom: 28, background: '#161b22', border: '1px solid #21262d', borderRadius: 8, padding: 4, width: 'fit-content' }}>
           {(['general', 'prompts'] as const).map((tab) => (
             <button key={tab} onClick={() => setActiveTab(tab)} style={{
               padding: '6px 18px',
-              background: activeTab === tab ? '#1e1e1e' : 'transparent',
-              border: activeTab === tab ? '1px solid #2a2a2a' : '1px solid transparent',
+              background: activeTab === tab ? '#21262d' : 'transparent',
+              border: activeTab === tab ? '1px solid #30363d' : '1px solid transparent',
               borderRadius: 6,
-              color: activeTab === tab ? '#e0e0e0' : '#555',
+              color: activeTab === tab ? '#c9d1d9' : '#8b949e',
               cursor: 'pointer',
               fontSize: 12,
               fontFamily: 'system-ui, sans-serif',
@@ -147,7 +147,7 @@ export default function Options() {
         {activeTab === 'general' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
             {/* Provider */}
-            <Section title="Proveedor de IA">
+            <Section title="AI provider">
               <div style={{ display: 'flex', gap: 10 }}>
                 {(['anthropic', 'openai'] as Provider[]).map((p) => (
                   <ProviderCard
@@ -177,12 +177,12 @@ export default function Options() {
                 />
                 <button onClick={() => setShowKey(!showKey)} style={{
                   position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
-                  background: 'none', border: 'none', cursor: 'pointer', color: '#555', fontSize: 14,
+                  background: 'none', border: 'none', cursor: 'pointer', color: '#8b949e', fontSize: 14,
                 }}>
                   {showKey ? '🙈' : '👁'}
                 </button>
               </div>
-              <div style={{ marginTop: 6, fontSize: 11, color: '#444', fontFamily: 'system-ui, sans-serif' }}>
+              <div style={{ marginTop: 6, fontSize: 11, color: '#8b949e', fontFamily: 'system-ui, sans-serif' }}>
                 {settings.provider === 'anthropic'
                   ? '→ console.anthropic.com'
                   : '→ platform.openai.com/api-keys'}
@@ -190,7 +190,7 @@ export default function Options() {
             </Section>
 
             {/* Model */}
-            <Section title="Modelo">
+            <Section title="Model">
               <select
                 value={settings.model}
                 onChange={(e) => setSettings((s) => ({ ...s, model: e.target.value }))}
@@ -203,34 +203,34 @@ export default function Options() {
             </Section>
 
             {/* Shortcut info */}
-            <Section title="Atajos de teclado">
-              <div style={{ background: '#111', borderRadius: 8, padding: '12px 14px', fontFamily: 'system-ui, sans-serif' }}>
+            <Section title="Keyboard shortcuts">
+              <div style={{ background: '#161b22', border: '1px solid #21262d', borderRadius: 8, padding: '12px 14px', fontFamily: 'system-ui, sans-serif' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                  <span style={{ fontSize: 12, color: '#888' }}>Mejorar texto seleccionado</span>
+                  <span style={{ fontSize: 12, color: '#8b949e' }}>Improve selected text</span>
                   <Kbd keys={['⌘', 'Shift', 'A']} />
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 12, color: '#888' }}>Menú de acciones</span>
-                  <Kbd keys={['Click derecho', '→ AI Writer']} />
+                  <span style={{ fontSize: 12, color: '#8b949e' }}>Actions menu</span>
+                  <Kbd keys={['Right click', '→ AI Writer']} />
                 </div>
               </div>
             </Section>
 
             {/* Test connection */}
-            <Section title="Probar conexión">
+            <Section title="Test connection">
               <button onClick={handleTest} disabled={testing || !settings.apiKey} style={{
                 ...btnStyle,
                 opacity: (testing || !settings.apiKey) ? 0.4 : 1,
                 cursor: (testing || !settings.apiKey) ? 'not-allowed' : 'pointer',
               }}>
-                {testing ? '⏳ Probando...' : '🔌 Probar conexión'}
+                {testing ? '⏳ Testing...' : '🔌 Test connection'}
               </button>
               {testResult && (
                 <div style={{
                   marginTop: 10, padding: '10px 12px', borderRadius: 8,
-                  background: testResult.ok ? '#0a1a0a' : '#1a0a0a',
-                  border: `1px solid ${testResult.ok ? '#1a3a1a' : '#3a1a1a'}`,
-                  fontSize: 12, color: testResult.ok ? '#4ade80' : '#f87171',
+                  background: testResult.ok ? 'rgba(46,160,67,0.15)' : 'rgba(248,81,73,0.15)',
+                  border: `1px solid ${testResult.ok ? 'rgba(46,160,67,0.4)' : 'rgba(248,81,73,0.4)'}`,
+                  fontSize: 12, color: testResult.ok ? '#3fb950' : '#f85149',
                   fontFamily: 'system-ui, sans-serif',
                 }}>
                   {testResult.msg}
@@ -242,14 +242,14 @@ export default function Options() {
 
         {activeTab === 'prompts' && (
           <div>
-            <div style={{ marginBottom: 16, fontSize: 12, color: '#555', fontFamily: 'system-ui, sans-serif', lineHeight: 1.6 }}>
-              Personaliza los prompts para cada acción. Usa <code style={{ background: '#1a1a1a', padding: '1px 5px', borderRadius: 4, color: '#7c6bff' }}>{'{{text}}'}</code> para insertar el texto seleccionado.
-              <br />Si dejás el campo vacío, se usa el prompt por defecto.
+            <div style={{ marginBottom: 16, fontSize: 12, color: '#8b949e', fontFamily: 'system-ui, sans-serif', lineHeight: 1.6 }}>
+              Customize the prompts for each action. Use <code style={{ background: '#161b22', border: '1px solid #30363d', padding: '1px 5px', borderRadius: 4, color: '#79c0ff' }}>{'{{text}}'}</code> to insert the selected text.
+              <br />If you leave a field empty, the default prompt is used.
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               {ACTIONS.map((action) => (
                 <div key={action.id}>
-                  <label style={{ display: 'block', fontSize: 12, color: '#888', marginBottom: 6, fontFamily: 'system-ui, sans-serif' }}>
+                  <label style={{ display: 'block', fontSize: 12, color: '#8b949e', marginBottom: 6, fontFamily: 'system-ui, sans-serif' }}>
                     {action.label}
                   </label>
                   <textarea
@@ -277,11 +277,12 @@ export default function Options() {
         <div style={{ marginTop: 28, display: 'flex', gap: 10, alignItems: 'center' }}>
           <button onClick={handleSave} style={{
             ...btnStyle,
-            background: 'linear-gradient(135deg, #7c6bff, #a78bfa)',
+            background: '#238636',
+            border: '1px solid rgba(240,246,252,0.1)',
             color: '#fff',
             fontWeight: 600,
           }}>
-            {saved ? '✓ Guardado' : 'Guardar cambios'}
+            {saved ? '✓ Saved' : 'Save changes'}
           </button>
         </div>
       </div>
@@ -293,7 +294,7 @@ export default function Options() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <div style={{ fontSize: 10, color: '#555', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 10 }}>
+      <div style={{ fontSize: 11, color: '#8b949e', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 10 }}>
         {title}
       </div>
       {children}
@@ -310,15 +311,15 @@ function ProviderCard({ provider, selected, onClick }: { provider: Provider; sel
   return (
     <button onClick={onClick} style={{
       flex: 1, padding: '14px 16px',
-      background: selected ? '#141418' : '#0e0e0e',
-      border: `1px solid ${selected ? '#7c6bff66' : '#1e1e1e'}`,
+      background: selected ? '#161b22' : '#0d1117',
+      border: `1px solid ${selected ? '#1f6feb' : '#30363d'}`,
       borderRadius: 10, cursor: 'pointer', textAlign: 'left',
       transition: 'all 0.15s',
-      boxShadow: selected ? '0 0 0 1px #7c6bff33' : 'none',
+      boxShadow: selected ? '0 0 0 1px rgba(31,111,235,0.4)' : 'none',
     }}>
-      <div style={{ fontSize: 20, marginBottom: 6, color: selected ? '#7c6bff' : '#444' }}>{info.emoji}</div>
-      <div style={{ fontFamily: 'system-ui, sans-serif', fontSize: 13, fontWeight: 600, color: selected ? '#e0e0e0' : '#666' }}>{info.name}</div>
-      <div style={{ fontFamily: 'system-ui, sans-serif', fontSize: 11, color: '#444', marginTop: 2 }}>{info.sub}</div>
+      <div style={{ fontSize: 20, marginBottom: 6, color: selected ? '#58a6ff' : '#8b949e' }}>{info.emoji}</div>
+      <div style={{ fontFamily: 'system-ui, sans-serif', fontSize: 13, fontWeight: 600, color: selected ? '#c9d1d9' : '#8b949e' }}>{info.name}</div>
+      <div style={{ fontFamily: 'system-ui, sans-serif', fontSize: 11, color: '#8b949e', marginTop: 2 }}>{info.sub}</div>
     </button>
   );
 }
@@ -329,12 +330,12 @@ function Kbd({ keys }: { keys: string[] }) {
       {keys.map((k, i) => (
         <React.Fragment key={i}>
           <kbd style={{
-            background: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: 4,
-            padding: '2px 7px', fontSize: 11, color: '#aaa',
+            background: '#161b22', border: '1px solid #30363d', borderBottom: '2px solid #30363d', borderRadius: 4,
+            padding: '2px 7px', fontSize: 11, color: '#c9d1d9',
             fontFamily: 'system-ui, sans-serif',
           }}>{k}</kbd>
-          {i < keys.length - 1 && k !== 'Click derecho' && (
-            <span style={{ color: '#333', fontSize: 10 }}>+</span>
+          {i < keys.length - 1 && k !== 'Right click' && (
+            <span style={{ color: '#484f58', fontSize: 10 }}>+</span>
           )}
         </React.Fragment>
       ))}
@@ -345,24 +346,24 @@ function Kbd({ keys }: { keys: string[] }) {
 // ── Shared styles ─────────────────────────────────────────────────────────────
 const inputStyle: React.CSSProperties = {
   width: '100%',
-  background: '#111',
-  border: '1px solid #222',
+  background: '#0d1117',
+  border: '1px solid #30363d',
   borderRadius: 8,
   padding: '10px 12px',
-  color: '#e0e0e0',
+  color: '#c9d1d9',
   fontSize: 13,
-  fontFamily: "'SF Mono', 'Fira Code', monospace",
+  fontFamily: 'ui-monospace, SFMono-Regular, monospace',
   outline: 'none',
   boxSizing: 'border-box',
   transition: 'border-color 0.15s',
 };
 
 const btnStyle: React.CSSProperties = {
-  background: '#1a1a1a',
-  border: '1px solid #2a2a2a',
+  background: '#21262d',
+  border: '1px solid #30363d',
   borderRadius: 8,
-  padding: '10px 20px',
-  color: '#e0e0e0',
+  padding: '9px 18px',
+  color: '#c9d1d9',
   cursor: 'pointer',
   fontSize: 13,
   fontFamily: 'system-ui, sans-serif',

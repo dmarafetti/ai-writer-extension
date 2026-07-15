@@ -49,7 +49,7 @@ export default function Popup() {
             background: hasKey === null ? '#555' : hasKey ? '#4ade80' : '#f87171',
           }} />
           <span style={{ fontSize: 12, color: '#888' }}>
-            {hasKey === null ? 'Cargando...' : hasKey ? `${provider === 'anthropic' ? 'Claude' : 'OpenAI'} conectado` : 'Sin API key'}
+            {hasKey === null ? 'Loading...' : hasKey ? `${provider === 'anthropic' ? 'Claude' : 'OpenAI'} connected` : 'No API key'}
           </span>
         </div>
         {hasKey && model && (
@@ -60,12 +60,12 @@ export default function Popup() {
       {/* Quick actions */}
       <div style={{ padding: '10px 16px', borderBottom: '1px solid #111' }}>
         <div style={{ fontSize: 10, color: '#444', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 8 }}>
-          Cómo usar
+          How to use
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <Tip icon="→" text="Seleccioná texto en cualquier campo" />
-          <Tip icon="→" text="Click derecho → AI Writer" />
-          <Tip icon="→" text="O usá ⌘⇧A para mejorar rápido" />
+          <Tip icon="→" text="Select text in any field" />
+          <Tip icon="→" text="Right click → AI Writer" />
+          <Tip icon="→" text="Or press ⌘⇧A for a quick improve" />
         </div>
       </div>
 
@@ -86,7 +86,7 @@ export default function Popup() {
             transition: 'all 0.15s',
           }}
         >
-          {hasKey ? '⚙️ Configuración' : '⚡ Configurar API key'}
+          {hasKey ? '⚙️ Settings' : '⚡ Set up API key'}
         </button>
       </div>
     </div>

@@ -48,7 +48,7 @@ export default defineContentScript({
 
     // ── Keyboard shortcut: Cmd/Ctrl + Shift + A ────────────────────────────────
     document.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'a') {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'a') {
         e.preventDefault();
         const selection = window.getSelection();
         const text = selection?.toString().trim() || '';
@@ -115,7 +115,7 @@ export default defineContentScript({
         overlay.innerHTML = `
           <div style="padding: 16px 18px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #1e1e1e;">
             <div style="width: 6px; height: 6px; background: #7c6bff; border-radius: 50%; animation: aiPulse 1s infinite;"></div>
-            <span style="color: #888; font-size: 12px; letter-spacing: 0.02em;">Procesando con IA...</span>
+            <span style="color: #888; font-size: 12px; letter-spacing: 0.02em;">Processing with AI...</span>
           </div>
           <div style="padding: 12px 18px;">
             <div style="background: #1a1a1a; border-radius: 6px; padding: 10px 12px; color: #555; font-size: 12px; line-height: 1.5; max-height: 60px; overflow: hidden; text-overflow: ellipsis;">
@@ -125,13 +125,13 @@ export default defineContentScript({
         `;
       } else if (state === 'results') {
         const actionLabels: Record<string, string> = {
-          fix_grammar: '✏️ Gramática corregida',
-          improve: '✨ Texto mejorado',
-          shorten: '✂️ Versión corta',
-          formal: '👔 Tono formal',
-          casual: '😊 Tono casual',
-          translate_en: '🌐 Traducción al inglés',
-          translate_es: '🌐 Traducción al español',
+          fix_grammar: '✏️ Grammar fixed',
+          improve: '✨ Improved text',
+          shorten: '✂️ Shorter version',
+          formal: '👔 Formal tone',
+          casual: '😊 Casual tone',
+          translate_en: '🌐 English translation',
+          translate_es: '🌐 Spanish translation',
         };
 
         const suggestionsHtml = suggestions
@@ -167,15 +167,15 @@ export default defineContentScript({
 
         overlay.innerHTML = `
           <div style="padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #1e1e1e;">
-            <span style="font-size: 11px; color: #7c6bff; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;">${actionLabels[action] || '✨ Sugerencias'}</span>
+            <span style="font-size: 11px; color: #7c6bff; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;">${actionLabels[action] || '✨ Suggestions'}</span>
             <button id="ai-close-btn" style="background: none; border: none; cursor: pointer; color: #444; font-size: 16px; padding: 0; line-height: 1; transition: color 0.1s;">✕</button>
           </div>
           <div style="padding: 12px 14px; max-height: 280px; overflow-y: auto;">
             ${suggestionsHtml}
             <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #1a1a1a; display: flex; gap: 6px; align-items: center;">
-              <span style="font-size: 11px; color: #444;">Click para reemplazar</span>
+              <span style="font-size: 11px; color: #444;">Click to replace</span>
               <span style="font-size: 11px; color: #2a2a2a;">•</span>
-              <span style="font-size: 11px; color: #444;">Esc para cerrar</span>
+              <span style="font-size: 11px; color: #444;">Esc to close</span>
             </div>
           </div>
         `;
