@@ -10,6 +10,21 @@ function isSingleWord(text: string): boolean {
 }
 
 export default defineBackground(() => {
+  /**
+   * Sends a message to a tab, swallowing the error thrown when the content script is
+   * not injected there (chrome:// pages, tabs opened before the extension was loaded).
+   */
+  function safeSend(tabId: number, message: unknown): void {
+    chrome.tabs.sendMessage(tabId, message).catch(() => {});
+  }
+
+  // ── Keyboard shortcut (chrome.commands, remappable at chrome://extensions/shortcuts) ─
+  chrome.commands.onCommand.addListener((command, tab) => {
+    if (command === 'improve-selection' && tab?.id) {
+      safeSend(tab.id, { type: 'AI_WRITER_TRIGGER_IMPROVE' });
+    }
+  });
+
   // ── Context Menu Setup ──────────────────────────────────────────────────────
   // removeAll first to avoid duplicate ID errors on hot reload / extension update
   chrome.runtime.onInstalled.addListener(() => {
@@ -87,21 +102,21 @@ export default defineBackground(() => {
     const action = actionMap[menuId];
     if (!action) return;
 
-    chrome.tabs.sendMessage(tab.id, {
+    safeSend(tab.id, {
       type: 'AI_WRITER_LOADING',
       selectedText: text,
     });
 
     try {
       const result = await processWithAI(text, action);
-      chrome.tabs.sendMessage(tab.id, {
+      safeSend(tab.id, {
         type: 'AI_WRITER_RESULT',
         selectedText: text,
         suggestions: result,
         action,
       });
     } catch (error: any) {
-      chrome.tabs.sendMessage(tab.id, {
+      safeSend(tab.id, {
         type: 'AI_WRITER_ERROR',
         error: error.message,
       });
@@ -111,7 +126,7 @@ export default defineBackground(() => {
   // ── Message Handler (from content/popup) ───────────────────────────────────
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (message.type === 'AI_WRITER_PROCESS') {
-      processWithAI(message.text, message.action)
+      processWithAI(message.text, message.action, message.settingsOverride)
         .then((result) => sendResponse({ success: true, suggestions: result }))
         .catch((err) => sendResponse({ success: false, error: err.message }));
       return true;
@@ -134,10 +149,23 @@ export default defineBackground(() => {
    * Runs the given action's prompt (custom or default) against the configured AI provider
    * and returns the parsed list of suggestions.
    */
-  async function processWithAI(text: string, action: string): Promise<string[]> {
-    const settings: StoredSettings = await chrome.storage.sync.get([
+  async function processWithAI(
+    text: string,
+    action: string,
+    settingsOverride?: StoredSettings
+  ): Promise<string[]> {
+    const stored: StoredSettings = await chrome.storage.sync.get([
       'provider', 'apiKey', 'model', 'customPrompts',
     ]);
+    const { apiKey: localKey } = (await chrome.storage.local.get('apiKey')) as { apiKey?: string };
+    // The API key lives in storage.local (not synced); fall back to sync for
+    // keys saved by older versions. settingsOverride (used by the options
+    // page's "Test connection") wins over everything.
+    const settings: StoredSettings = {
+      ...stored,
+      ...(localKey && { apiKey: localKey }),
+      ...settingsOverride,
+    };
 
     if (!settings.apiKey) {
       throw new Error('Missing API key. Set it in the extension options.');
@@ -169,7 +197,7 @@ export default defineBackground(() => {
       },
       body: JSON.stringify({
         model,
-        max_tokens: 1024,
+        max_tokens: 2048,
         messages: [{ role: 'user', content: prompt }],
       }),
     });

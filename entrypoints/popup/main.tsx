@@ -22,9 +22,12 @@ export default function Popup() {
 
   useEffect(() => {
     chrome.storage.sync.get(['apiKey', 'provider', 'model'], (data: { apiKey?: string; provider?: string; model?: string }) => {
-      setHasKey(!!data.apiKey);
       setProvider(data.provider || 'anthropic');
       setModel(data.model || '');
+      // The API key lives in storage.local; fall back to sync for older versions.
+      chrome.storage.local.get('apiKey', (local: { apiKey?: string }) => {
+        setHasKey(!!(local.apiKey || data.apiKey));
+      });
     });
   }, []);
 
@@ -79,7 +82,7 @@ export default function Popup() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <Tip icon="→" text="Select text in any field" />
           <Tip icon="→" text="Right click → AI Writer" />
-          <Tip icon="→" text="Or press ⌘⇧A for a quick improve" />
+          <Tip icon="→" text="Or press ⌘⇧U for a quick improve" />
         </div>
       </div>
 

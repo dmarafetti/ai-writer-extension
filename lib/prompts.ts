@@ -6,7 +6,7 @@
 /**
  * Anti "AI-sounding" style rules, injected into fix_grammar, improve and translate_en.
  */
-export const STYLE_RULES = `Style rules — the result must not read as AI-generated:
+export const STYLE_RULES = `Style rules (the result must not read as AI-generated):
 - Never use em-dashes (—); use parentheses or a comma instead.
 - Respect the input's casing: if the original starts lowercase, keep it lowercase; never convert to Title Case.
 - Do not add final punctuation if the original has none.

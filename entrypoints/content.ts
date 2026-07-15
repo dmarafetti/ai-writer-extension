@@ -17,10 +17,6 @@ export default defineContentScript({
      * target.
      */
     let targetElement: Element | null = null;
-    /**
-     * Last non-empty text selection captured on mouseup.
-     */
-    let selectedText = '';
 
     // ── Track last focused editable element ───────────────────────────────────
     document.addEventListener('focusin', (e) => {
@@ -43,7 +39,6 @@ export default defineContentScript({
       lastMousePosition = { x: e.clientX, y: e.clientY };
       const selection = window.getSelection();
       if (selection && selection.toString().trim().length > 0) {
-        selectedText = selection.toString().trim();
         const rect = selection.getRangeAt(0).getBoundingClientRect();
         if (rect.width > 0 || rect.height > 0) {
           lastSelectionRect = rect;
@@ -59,30 +54,32 @@ export default defineContentScript({
         showOverlay('results', message.selectedText, message.suggestions, message.action);
       } else if (message.type === 'AI_WRITER_ERROR') {
         showOverlay('error', '', [], '', message.error);
+      } else if (message.type === 'AI_WRITER_TRIGGER_IMPROVE') {
+        improveSelection();
       }
     });
 
-    // ── Keyboard shortcut: Cmd/Ctrl + Shift + A ────────────────────────────────
-    document.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'a') {
-        e.preventDefault();
-        const selection = window.getSelection();
-        const text = selection?.toString().trim() || '';
-        if (text.length > 0) {
-          showOverlay('loading', text);
-          chrome.runtime.sendMessage(
-            { type: 'AI_WRITER_PROCESS', text, action: 'improve' },
-            (response) => {
-              if (response?.success) {
-                showOverlay('results', text, response.suggestions, 'improve');
-              } else {
-                showOverlay('error', '', [], '', response?.error || 'Unknown error');
-              }
-            }
-          );
+    // ── Keyboard shortcut (chrome.commands "improve-selection", relayed by background) ─
+    /**
+     * Runs the "improve" action on the current selection and shows the overlay. Triggered
+     * by the extension keyboard shortcut via a message from the background worker.
+     */
+    function improveSelection() {
+      const selection = window.getSelection();
+      const text = selection?.toString().trim() || '';
+      if (text.length === 0) return;
+      showOverlay('loading', text);
+      chrome.runtime.sendMessage(
+        { type: 'AI_WRITER_PROCESS', text, action: 'improve' },
+        (response) => {
+          if (response?.success) {
+            showOverlay('results', text, response.suggestions, 'improve');
+          } else {
+            showOverlay('error', '', [], '', response?.error || 'Unknown error');
+          }
         }
-      }
-    });
+      );
+    }
 
     // ── Overlay UI ─────────────────────────────────────────────────────────────
     /**
@@ -372,7 +369,10 @@ export default defineContentScript({
      * Escapes text for safe use inside an HTML attribute value.
      */
     function escapeAttr(str: string): string {
-      return str.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     /**

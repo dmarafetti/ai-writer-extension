@@ -27,6 +27,15 @@ export default defineConfig({
     options_ui: {
       page: 'options.html',
       open_in_tab: true
+    },
+    commands: {
+      'improve-selection': {
+        suggested_key: {
+          default: 'Ctrl+Shift+U',
+          mac: 'Command+Shift+U'
+        },
+        description: 'Improve selected text'
+      }
     }
   }
 });

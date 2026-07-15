@@ -65,6 +65,7 @@ export default function Options() {
     customPrompts: {},
   });
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; msg: string } | null>(null);
   const [activeTab, setActiveTab] = useState<'general' | 'prompts'>('general');
@@ -72,13 +73,17 @@ export default function Options() {
 
   useEffect(() => {
     chrome.storage.sync.get(['provider', 'apiKey', 'model', 'customPrompts'], (data: Partial<Settings>) => {
-      setSettings((prev) => ({
-        ...prev,
-        ...(data.provider && { provider: data.provider }),
-        ...(data.apiKey && { apiKey: data.apiKey }),
-        ...(data.model && { model: data.model }),
-        ...(data.customPrompts && { customPrompts: data.customPrompts }),
-      }));
+      // The API key lives in storage.local (not synced to the Google account);
+      // fall back to the sync copy for keys saved by older versions.
+      chrome.storage.local.get('apiKey', (local: { apiKey?: string }) => {
+        setSettings((prev) => ({
+          ...prev,
+          ...(data.provider && { provider: data.provider }),
+          ...(data.model && { model: data.model }),
+          ...(data.customPrompts && { customPrompts: data.customPrompts }),
+          ...((local.apiKey || data.apiKey) && { apiKey: local.apiKey || data.apiKey }),
+        }));
+      });
     });
   }, []);
 
@@ -86,6 +91,7 @@ export default function Options() {
    * Persists settings to chrome.storage.sync, dropping prompts equal to the defaults.
    */
   const handleSave = useCallback(() => {
+    setSaveError(null);
     // Only persist prompts that actually differ from the defaults, so
     // future default updates still reach users who didn't customize.
     const customPrompts = Object.fromEntries(
@@ -93,9 +99,25 @@ export default function Options() {
         ([id, prompt]) => prompt.trim() && prompt.trim() !== DEFAULT_PROMPTS[id]?.trim()
       )
     );
-    chrome.storage.sync.set({ ...settings, customPrompts }, () => {
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
+    const { apiKey, ...syncable } = settings;
+    // API key goes to storage.local (secrets shouldn't sync); also drop any
+    // legacy copy from sync. Everything else stays in sync.
+    chrome.storage.local.set({ apiKey }, () => {
+      if (chrome.runtime.lastError) {
+        setSaveError(chrome.runtime.lastError.message || 'Could not save the API key.');
+        return;
+      }
+      chrome.storage.sync.remove('apiKey');
+      chrome.storage.sync.set({ ...syncable, customPrompts }, () => {
+        if (chrome.runtime.lastError) {
+          // Most common cause: a custom prompt pushed customPrompts over the
+          // 8KB-per-item sync quota.
+          setSaveError(chrome.runtime.lastError.message || 'Could not save the settings.');
+          return;
+        }
+        setSaved(true);
+        setTimeout(() => setSaved(false), 2000);
+      });
     });
   }, [settings]);
 
@@ -108,7 +130,17 @@ export default function Options() {
     try {
       const response = await new Promise<any>((resolve) => {
         chrome.runtime.sendMessage(
-          { type: 'AI_WRITER_PROCESS', text: 'Hello world', action: 'fix_grammar' },
+          {
+            type: 'AI_WRITER_PROCESS',
+            text: 'Hello world',
+            action: 'fix_grammar',
+            // Test what's currently in the form, not what was last saved.
+            settingsOverride: {
+              provider: settings.provider,
+              apiKey: settings.apiKey,
+              model: settings.model,
+            },
+          },
           resolve
         );
       });
@@ -246,7 +278,7 @@ export default function Options() {
               <div style={{ background: '#161b22', border: '1px solid #21262d', borderRadius: 8, padding: '12px 14px', fontFamily: 'system-ui, sans-serif' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                   <span style={{ fontSize: 12, color: '#8b949e' }}>Improve selected text</span>
-                  <Kbd keys={['⌘', 'Shift', 'A']} />
+                  <Kbd keys={['⌘', 'Shift', 'U']} />
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ fontSize: 12, color: '#8b949e' }}>Actions menu</span>
@@ -323,6 +355,9 @@ export default function Options() {
           }}>
             {saved ? '✓ Saved' : 'Save changes'}
           </button>
+          {saveError && (
+            <span style={{ fontSize: 12, color: '#f85149' }}>⚠️ {saveError}</span>
+          )}
         </div>
       </div>
     </div>
