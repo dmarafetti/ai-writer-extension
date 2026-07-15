@@ -8,8 +8,18 @@ export default defineContentScript({
     console.log(`[AI Writer] content script v${chrome.runtime.getManifest().version} loaded`);
 
     // ── State ──────────────────────────────────────────────────────────────────
+    /**
+     * The floating suggestions panel currently in the DOM, if any.
+     */
     let overlay: HTMLElement | null = null;
+    /**
+     * Last focused editable element (input, textarea or contenteditable) — replacement
+     * target.
+     */
     let targetElement: Element | null = null;
+    /**
+     * Last non-empty text selection captured on mouseup.
+     */
     let selectedText = '';
 
     // ── Track last focused editable element ───────────────────────────────────
@@ -20,7 +30,13 @@ export default defineContentScript({
       }
     });
 
+    /**
+     * Viewport coordinates of the last mouseup, used as a positioning fallback.
+     */
     let lastMousePosition = { x: 0, y: 0 };
+    /**
+     * Bounding rect of the last visible selection, used to anchor the overlay.
+     */
     let lastSelectionRect: DOMRect | null = null;
 
     document.addEventListener('mouseup', (e) => {
@@ -69,6 +85,10 @@ export default defineContentScript({
     });
 
     // ── Overlay UI ─────────────────────────────────────────────────────────────
+    /**
+     * Renders the floating panel near the selection in one of its three states (loading /
+     * results / error).
+     */
     function showOverlay(
       state: 'loading' | 'results' | 'error',
       original: string,
@@ -221,16 +241,25 @@ export default defineContentScript({
       }, 100);
     }
 
+    /**
+     * Closes the overlay when the user clicks anywhere outside of it.
+     */
     function handleOutsideClick(e: MouseEvent) {
       if (overlay && !overlay.contains(e.target as Node)) {
         removeOverlay();
       }
     }
 
+    /**
+     * Closes the overlay when Escape is pressed.
+     */
     function handleEscape(e: KeyboardEvent) {
       if (e.key === 'Escape') removeOverlay();
     }
 
+    /**
+     * Removes the overlay from the DOM and detaches its document-level listeners.
+     */
     function removeOverlay() {
       overlay?.remove();
       overlay = null;
@@ -239,6 +268,10 @@ export default defineContentScript({
     }
 
     // ── Text Replacement ───────────────────────────────────────────────────────
+    /**
+     * Replaces the current selection with the chosen suggestion, in inputs/textareas or
+     * contenteditable editors.
+     */
     function replaceSelectedText(newText: string) {
       const selection = window.getSelection();
 
@@ -280,12 +313,19 @@ export default defineContentScript({
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────────
+    /**
+     * Returns true for inputs, textareas and contenteditable elements.
+     */
     function isEditableElement(el: Element): boolean {
       if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) return true;
       if ((el as HTMLElement).isContentEditable) return true;
       return false;
     }
 
+    /**
+     * Picks the best viewport position for the overlay: selection rect, target element,
+     * last selection or mouse.
+     */
     function getSelectionPosition(): { top: number; left: number } {
       const selection = window.getSelection();
       if (selection && selection.rangeCount > 0) {
@@ -311,6 +351,9 @@ export default defineContentScript({
       return { top: 100, left: 100 };
     }
 
+    /**
+     * Keeps the overlay position inside the visible viewport.
+     */
     function clampPosition(top: number, left: number): { top: number; left: number } {
       return {
         top: Math.max(Math.min(top, window.innerHeight - 320), 10),
@@ -318,14 +361,23 @@ export default defineContentScript({
       };
     }
 
+    /**
+     * Escapes text for safe interpolation into overlay HTML.
+     */
     function escapeHtml(str: string): string {
       return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    /**
+     * Escapes text for safe use inside an HTML attribute value.
+     */
     function escapeAttr(str: string): string {
       return str.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
+    /**
+     * Injects the overlay's keyframes and scrollbar styles into the page once.
+     */
     function injectStyles() {
       if (document.getElementById('ai-writer-styles')) return;
       const style = document.createElement('style');

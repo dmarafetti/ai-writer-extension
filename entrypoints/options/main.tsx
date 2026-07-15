@@ -3,8 +3,14 @@ import { createRoot } from 'react-dom/client';
 import { DEFAULT_PROMPTS } from '../../lib/prompts';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
+/**
+ * Supported AI providers.
+ */
 type Provider = 'anthropic' | 'openai';
 
+/**
+ * User settings persisted in chrome.storage.sync.
+ */
 interface Settings {
   provider: Provider;
   apiKey: string;
@@ -12,12 +18,18 @@ interface Settings {
   customPrompts: Record<string, string>;
 }
 
+/**
+ * Anthropic models offered in the model selector.
+ */
 const ANTHROPIC_MODELS = [
   { value: 'claude-sonnet-4-20250514', label: 'Claude Sonnet 4 (recommended)' },
   { value: 'claude-opus-4-5', label: 'Claude Opus 4.5 (most capable)' },
   { value: 'claude-haiku-4-5-20251001', label: 'Claude Haiku 4.5 (fastest)' },
 ];
 
+/**
+ * OpenAI models offered in the model selector.
+ */
 const OPENAI_MODELS = [
   { value: 'gpt-5.6-sol', label: 'GPT-5.6 Sol (recommended)' },
   { value: 'gpt-4o', label: 'GPT-4o' },
@@ -25,6 +37,9 @@ const OPENAI_MODELS = [
   { value: 'gpt-4-turbo', label: 'GPT-4 Turbo' },
 ];
 
+/**
+ * Actions whose prompts can be customized in the Prompts tab.
+ */
 const ACTIONS = [
   { id: 'fix_grammar', label: '✏️ Fix grammar' },
   { id: 'improve', label: '✨ Improve writing' },
@@ -36,6 +51,12 @@ const ACTIONS = [
 ];
 
 // ── Main Options Component ────────────────────────────────────────────────────
+/**
+ * Root component of the options page. Renders two tabs: "General", where the user picks
+ * the AI provider, enters the API key, selects a model and can test the connection; and
+ * "Prompts", where each action's prompt can be customized (defaults are shown pre-filled).
+ * Settings are loaded from chrome.storage.sync on mount and persisted with Save.
+ */
 export default function Options() {
   const [settings, setSettings] = useState<Settings>({
     provider: 'anthropic',
@@ -61,6 +82,9 @@ export default function Options() {
     });
   }, []);
 
+  /**
+   * Persists settings to chrome.storage.sync, dropping prompts equal to the defaults.
+   */
   const handleSave = useCallback(() => {
     // Only persist prompts that actually differ from the defaults, so
     // future default updates still reach users who didn't customize.
@@ -75,6 +99,9 @@ export default function Options() {
     });
   }, [settings]);
 
+  /**
+   * Sends a test request through the background worker to validate the API key.
+   */
   const handleTest = useCallback(async () => {
     setTesting(true);
     setTestResult(null);
@@ -97,6 +124,9 @@ export default function Options() {
     }
   }, []);
 
+  /**
+   * Model list for the currently selected provider.
+   */
   const models = settings.provider === 'anthropic' ? ANTHROPIC_MODELS : OPENAI_MODELS;
 
   return (
@@ -300,6 +330,13 @@ export default function Options() {
 }
 
 // ── Sub-components ────────────────────────────────────────────────────────────
+/**
+ * Layout wrapper that renders an uppercase section title above its children. Used to
+ * group each block of related settings in the General tab.
+ *
+ * @param title    Uppercase label shown above the content.
+ * @param children Controls that belong to the section.
+ */
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
@@ -311,6 +348,14 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+/**
+ * Clickable card showing a provider's logo mark, name and model family. Highlights with
+ * a blue border when selected; clicking it switches the provider and resets model/key.
+ *
+ * @param provider Which provider the card represents ('anthropic' | 'openai').
+ * @param selected Whether this provider is the currently chosen one.
+ * @param onClick  Called when the user picks this card.
+ */
 function ProviderCard({ provider, selected, onClick }: { provider: Provider; selected: boolean; onClick: () => void }) {
   const info = {
     anthropic: { emoji: '◆', name: 'Anthropic', sub: 'Claude models' },
@@ -333,6 +378,12 @@ function ProviderCard({ provider, selected, onClick }: { provider: Provider; sel
   );
 }
 
+/**
+ * Renders a keyboard shortcut as a row of <kbd> key caps joined by "+" separators
+ * (text entries like "Right click" are shown without the separator).
+ *
+ * @param keys Key names to display, in order (e.g. ['⌘', 'Shift', 'A']).
+ */
 function Kbd({ keys }: { keys: string[] }) {
   return (
     <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
@@ -353,6 +404,9 @@ function Kbd({ keys }: { keys: string[] }) {
 }
 
 // ── Shared styles ─────────────────────────────────────────────────────────────
+/**
+ * Base style for text inputs, selects and textareas.
+ */
 const inputStyle: React.CSSProperties = {
   width: '100%',
   background: '#0d1117',
@@ -367,6 +421,9 @@ const inputStyle: React.CSSProperties = {
   transition: 'border-color 0.15s',
 };
 
+/**
+ * Base style for buttons.
+ */
 const btnStyle: React.CSSProperties = {
   background: '#21262d',
   border: '1px solid #30363d',

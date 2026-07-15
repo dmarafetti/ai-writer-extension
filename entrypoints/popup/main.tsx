@@ -1,13 +1,27 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
+/**
+ * Root component of the toolbar popup. Shows a status dot with the configured provider
+ * and model (green when an API key is saved, red otherwise), a short "how to use" guide,
+ * and a button that opens the options page — highlighted when no API key is set yet.
+ */
 export default function Popup() {
+  /**
+   * Whether an API key is configured (null while loading from storage).
+   */
   const [hasKey, setHasKey] = useState<boolean | null>(null);
+  /**
+   * Configured AI provider, used for the status label.
+   */
   const [provider, setProvider] = useState('anthropic');
+  /**
+   * Configured model id, shown under the status.
+   */
   const [model, setModel] = useState('');
 
   useEffect(() => {
-    chrome.storage.sync.get(['apiKey', 'provider', 'model'], (data) => {
+    chrome.storage.sync.get(['apiKey', 'provider', 'model'], (data: { apiKey?: string; provider?: string; model?: string }) => {
       setHasKey(!!data.apiKey);
       setProvider(data.provider || 'anthropic');
       setModel(data.model || '');
@@ -93,6 +107,12 @@ export default function Popup() {
   );
 }
 
+/**
+ * Single row of the "how to use" list: a small accent icon followed by the tip text.
+ *
+ * @param icon Leading symbol (e.g. an arrow).
+ * @param text Tip content.
+ */
 function Tip({ icon, text }: { icon: string; text: string }) {
   return (
     <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>

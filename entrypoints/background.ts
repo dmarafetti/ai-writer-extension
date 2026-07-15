@@ -1,6 +1,10 @@
 import { defineBackground } from 'wxt/sandbox';
 import { DEFAULT_PROMPTS } from '../lib/prompts';
 
+/**
+ * Returns true when the selection is a single word (used to toggle word-level menu
+ * items).
+ */
 function isSingleWord(text: string): boolean {
   return text.trim().split(/\s+/).length === 1;
 }
@@ -34,9 +38,18 @@ export default defineBackground(() => {
   });
 
   // ── Show/hide items based on selection type ─────────────────────────────────
+  /**
+   * Menu item ids shown only when the selection is a phrase (more than one word).
+   */
   const PHRASE_ITEMS = ['ai-fix-grammar', 'ai-improve', 'ai-shorten', 'ai-formal', 'ai-casual'];
+  /**
+   * Menu item ids shown only when the selection is a single word.
+   */
   const WORD_ITEMS   = ['ai-synonyms', 'ai-antonyms'];
 
+  /**
+   * Firefox-only event fired before the context menu is displayed (undefined in Chrome).
+   */
   const onShown = (chrome.contextMenus as any).onShown;
   if (onShown) {
     onShown.addListener((info: { selectionText?: string }) => {
@@ -56,6 +69,9 @@ export default defineBackground(() => {
     const text = info.selectionText;
     const menuId = info.menuItemId as string;
 
+    /**
+     * Maps context-menu item ids to the internal action ids used by the prompts.
+     */
     const actionMap: Record<string, string> = {
       'ai-fix-grammar':  'fix_grammar',
       'ai-improve':      'improve',
@@ -104,6 +120,9 @@ export default defineBackground(() => {
 
   // ── AI Processing ───────────────────────────────────────────────────────────
 
+  /**
+   * Shape of the user settings persisted in chrome.storage.sync by the options page.
+   */
   interface StoredSettings {
     provider?: 'anthropic' | 'openai';
     apiKey?: string;
@@ -111,6 +130,10 @@ export default defineBackground(() => {
     customPrompts?: Record<string, string>;
   }
 
+  /**
+   * Runs the given action's prompt (custom or default) against the configured AI provider
+   * and returns the parsed list of suggestions.
+   */
   async function processWithAI(text: string, action: string): Promise<string[]> {
     const settings: StoredSettings = await chrome.storage.sync.get([
       'provider', 'apiKey', 'model', 'customPrompts',
@@ -132,6 +155,9 @@ export default defineBackground(() => {
     return parseSuggestions(raw);
   }
 
+  /**
+   * Sends the prompt to the Anthropic Messages API and returns the raw text reply.
+   */
   async function callAnthropic(apiKey: string, model: string, prompt: string): Promise<string> {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
@@ -152,6 +178,9 @@ export default defineBackground(() => {
     return data.content?.[0]?.text || '';
   }
 
+  /**
+   * Sends the prompt to the OpenAI Chat Completions API and returns the raw text reply.
+   */
   async function callOpenAI(apiKey: string, model: string, prompt: string): Promise<string> {
     const res = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
@@ -171,6 +200,10 @@ export default defineBackground(() => {
     return data.choices?.[0]?.message?.content || '';
   }
 
+  /**
+   * Extracts the JSON array of suggestions from the model reply, falling back to plain
+   * text.
+   */
   function parseSuggestions(raw: string): string[] {
     // The model is asked for a JSON array, but may wrap it in ```json fences or prose.
     const match = raw.match(/\[[\s\S]*\]/);

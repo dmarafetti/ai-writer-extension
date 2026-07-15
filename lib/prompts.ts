@@ -3,7 +3,9 @@
 // options page. Output MUST be a JSON array of strings — parseSuggestions
 // in background.ts depends on it. {{text}} is replaced with the selection.
 
-// Anti "AI-sounding" style rules, shared by the text-rewriting actions.
+/**
+ * Anti "AI-sounding" style rules, injected into fix_grammar, improve and translate_en.
+ */
 export const STYLE_RULES = `Style rules — the result must not read as AI-generated:
 - Never use em-dashes (—); use parentheses or a comma instead.
 - Respect the input's casing: if the original starts lowercase, keep it lowercase; never convert to Title Case.
@@ -16,6 +18,9 @@ export const STYLE_RULES = `Style rules — the result must not read as AI-gener
 - Respect the rhythm: do not split every sentence into uniform short phrases or join them with connectors; keep roughly the original length.
 - Do not replace simple words or slang with fancier synonyms (say → state, use → utilize, comprar → adquirir).`;
 
+/**
+ * Default prompt per action id; the fallback when the user saved no custom prompt.
+ */
 export const DEFAULT_PROMPTS: Record<string, string> = {
   fix_grammar: `Act as a meticulous proofreader.
 
