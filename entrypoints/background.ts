@@ -1,13 +1,7 @@
 import { defineBackground } from 'wxt/sandbox';
 import { DEFAULT_PROMPTS } from '../lib/prompts';
-
-/**
- * Returns true when the selection is a single word (used to toggle word-level menu
- * items).
- */
-function isSingleWord(text: string): boolean {
-  return text.trim().split(/\s+/).length === 1;
-}
+import { parseSuggestions } from '../lib/parse';
+import { isSingleWord } from '../lib/text';
 
 export default defineBackground(() => {
   /**
@@ -228,26 +222,4 @@ export default defineBackground(() => {
     return data.choices?.[0]?.message?.content || '';
   }
 
-  /**
-   * Extracts the JSON array of suggestions from the model reply, falling back to plain
-   * text.
-   */
-  function parseSuggestions(raw: string): string[] {
-    // The model is asked for a JSON array, but may wrap it in ```json fences or prose.
-    const match = raw.match(/\[[\s\S]*\]/);
-    if (match) {
-      try {
-        const arr = JSON.parse(match[0]);
-        if (Array.isArray(arr)) {
-          const items = arr.map((s) => String(s).trim()).filter(Boolean);
-          if (items.length > 0) return items;
-        }
-      } catch {
-        // fall through to plain-text handling
-      }
-    }
-    const cleaned = raw.replace(/```(?:json)?/g, '').trim();
-    if (!cleaned) throw new Error('The API returned an empty response.');
-    return [cleaned];
-  }
 });

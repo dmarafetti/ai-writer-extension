@@ -1,4 +1,5 @@
 import { defineContentScript } from 'wxt/sandbox';
+import { escapeHtml, escapeAttr, clampPosition } from '../lib/text';
 
 export default defineContentScript({
   matches: ['<all_urls>'],
@@ -330,49 +331,22 @@ export default defineContentScript({
         // Selections inside <textarea>/<input> (e.g. GitHub PR review comments)
         // yield an empty rect at 0,0 — fall back to the editable element itself.
         if (rect.width > 0 || rect.height > 0) {
-          return clampPosition(rect.bottom + 8, rect.left);
+          return clampPosition(rect.bottom + 8, rect.left, window.innerWidth, window.innerHeight);
         }
       }
       if (targetElement) {
         const rect = targetElement.getBoundingClientRect();
         if (rect.width > 0 || rect.height > 0) {
-          return clampPosition(rect.bottom + 8, rect.left);
+          return clampPosition(rect.bottom + 8, rect.left, window.innerWidth, window.innerHeight);
         }
       }
       if (lastSelectionRect) {
-        return clampPosition(lastSelectionRect.bottom + 8, lastSelectionRect.left);
+        return clampPosition(lastSelectionRect.bottom + 8, lastSelectionRect.left, window.innerWidth, window.innerHeight);
       }
       if (lastMousePosition.x || lastMousePosition.y) {
-        return clampPosition(lastMousePosition.y + 12, lastMousePosition.x);
+        return clampPosition(lastMousePosition.y + 12, lastMousePosition.x, window.innerWidth, window.innerHeight);
       }
       return { top: 100, left: 100 };
-    }
-
-    /**
-     * Keeps the overlay position inside the visible viewport.
-     */
-    function clampPosition(top: number, left: number): { top: number; left: number } {
-      return {
-        top: Math.max(Math.min(top, window.innerHeight - 320), 10),
-        left: Math.max(Math.min(left, window.innerWidth - 400), 10),
-      };
-    }
-
-    /**
-     * Escapes text for safe interpolation into overlay HTML.
-     */
-    function escapeHtml(str: string): string {
-      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-
-    /**
-     * Escapes text for safe use inside an HTML attribute value.
-     */
-    function escapeAttr(str: string): string {
-      return str
-        .replace(/&/g, '&amp;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
     }
 
     /**
