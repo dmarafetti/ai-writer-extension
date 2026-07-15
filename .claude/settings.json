@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls ~/Downloads/ | grep -i \"ai.writer\\\\|writer\" ; echo \"---\"; ls /Users/diego/Development/ 2>/dev/null; echo \"---\"; ls -la /Users/diego/Development/ai-writer-extension 2>/dev/null | head)",
+      "Read(//Users/diego/Downloads/**)",
+      "Read(//Users/diego/Development/**)"
+    ]
+  }
+}

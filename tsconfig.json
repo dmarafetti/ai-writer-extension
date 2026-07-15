@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "lib": ["ESNext", "DOM"],
+    "types": ["chrome"]
+  },
+  "include": ["entrypoints/**/*", "wxt.config.ts"]
+}

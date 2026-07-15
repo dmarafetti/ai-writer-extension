@@ -1,0 +1,349 @@
+import { defineContentScript } from 'wxt/sandbox';
+
+export default defineContentScript({
+  matches: ['<all_urls>'],
+  runAt: 'document_idle',
+
+  main() {
+    console.log(`[AI Writer] content script v${chrome.runtime.getManifest().version} loaded`);
+
+    // ── State ──────────────────────────────────────────────────────────────────
+    let overlay: HTMLElement | null = null;
+    let targetElement: Element | null = null;
+    let selectedText = '';
+
+    // ── Track last focused editable element ───────────────────────────────────
+    document.addEventListener('focusin', (e) => {
+      const el = e.target as Element;
+      if (isEditableElement(el)) {
+        targetElement = el;
+      }
+    });
+
+    let lastMousePosition = { x: 0, y: 0 };
+    let lastSelectionRect: DOMRect | null = null;
+
+    document.addEventListener('mouseup', (e) => {
+      lastMousePosition = { x: e.clientX, y: e.clientY };
+      const selection = window.getSelection();
+      if (selection && selection.toString().trim().length > 0) {
+        selectedText = selection.toString().trim();
+        const rect = selection.getRangeAt(0).getBoundingClientRect();
+        if (rect.width > 0 || rect.height > 0) {
+          lastSelectionRect = rect;
+        }
+      }
+    });
+
+    // ── Message listener from background ──────────────────────────────────────
+    chrome.runtime.onMessage.addListener((message) => {
+      if (message.type === 'AI_WRITER_LOADING') {
+        showOverlay('loading', message.selectedText);
+      } else if (message.type === 'AI_WRITER_RESULT') {
+        showOverlay('results', message.selectedText, message.suggestions, message.action);
+      } else if (message.type === 'AI_WRITER_ERROR') {
+        showOverlay('error', '', [], '', message.error);
+      }
+    });
+
+    // ── Keyboard shortcut: Cmd/Ctrl + Shift + A ────────────────────────────────
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'a') {
+        e.preventDefault();
+        const selection = window.getSelection();
+        const text = selection?.toString().trim() || '';
+        if (text.length > 0) {
+          showOverlay('loading', text);
+          chrome.runtime.sendMessage(
+            { type: 'AI_WRITER_PROCESS', text, action: 'improve' },
+            (response) => {
+              if (response?.success) {
+                showOverlay('results', text, response.suggestions, 'improve');
+              } else {
+                showOverlay('error', '', [], '', response?.error || 'Unknown error');
+              }
+            }
+          );
+        }
+      }
+    });
+
+    // ── Overlay UI ─────────────────────────────────────────────────────────────
+    function showOverlay(
+      state: 'loading' | 'results' | 'error',
+      original: string,
+      suggestions: string[] = [],
+      action = '',
+      error = ''
+    ) {
+      removeOverlay();
+
+      const position = getSelectionPosition();
+
+      overlay = document.createElement('div');
+      overlay.id = 'ai-writer-overlay';
+      overlay.setAttribute('style', `
+        position: fixed;
+        z-index: 2147483647;
+        top: ${position.top}px;
+        left: ${position.left}px;
+        width: 380px;
+        background: #0f0f0f;
+        border: 1px solid #2a2a2a;
+        border-radius: 12px;
+        box-shadow: 0 8px 40px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.04);
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        font-size: 13px;
+        color: #e8e8e8;
+        overflow: hidden;
+        animation: aiWriterSlideIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+      `);
+
+      // Inject keyframes
+      injectStyles();
+
+      // Keep pointer events inside the overlay: sites like GitHub listen on
+      // document and close their modals/popovers on any outside click.
+      // preventDefault on mousedown also stops the overlay from stealing focus,
+      // which would collapse the selection before we can replace it.
+      for (const eventType of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click']) {
+        overlay.addEventListener(eventType, (e) => e.stopPropagation());
+      }
+      overlay.addEventListener('mousedown', (e) => e.preventDefault());
+
+      if (state === 'loading') {
+        overlay.innerHTML = `
+          <div style="padding: 16px 18px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #1e1e1e;">
+            <div style="width: 6px; height: 6px; background: #7c6bff; border-radius: 50%; animation: aiPulse 1s infinite;"></div>
+            <span style="color: #888; font-size: 12px; letter-spacing: 0.02em;">Procesando con IA...</span>
+          </div>
+          <div style="padding: 12px 18px;">
+            <div style="background: #1a1a1a; border-radius: 6px; padding: 10px 12px; color: #555; font-size: 12px; line-height: 1.5; max-height: 60px; overflow: hidden; text-overflow: ellipsis;">
+              ${escapeHtml(original.slice(0, 120))}${original.length > 120 ? '…' : ''}
+            </div>
+          </div>
+        `;
+      } else if (state === 'results') {
+        const actionLabels: Record<string, string> = {
+          fix_grammar: '✏️ Gramática corregida',
+          improve: '✨ Texto mejorado',
+          shorten: '✂️ Versión corta',
+          formal: '👔 Tono formal',
+          casual: '😊 Tono casual',
+          translate_en: '🌐 Traducción al inglés',
+          translate_es: '🌐 Traducción al español',
+        };
+
+        const suggestionsHtml = suggestions
+          .map(
+            (s, i) => `
+          <div class="ai-suggestion" data-text="${escapeAttr(s)}" style="
+            padding: 10px 12px;
+            background: #161616;
+            border: 1px solid #222;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.12s;
+            line-height: 1.5;
+            margin-bottom: ${i < suggestions.length - 1 ? '6px' : '0'};
+          ">
+            <div style="display: flex; align-items: flex-start; gap: 8px;">
+              <span style="
+                background: #7c6bff22;
+                color: #7c6bff;
+                font-size: 10px;
+                font-weight: 600;
+                padding: 2px 6px;
+                border-radius: 4px;
+                margin-top: 1px;
+                flex-shrink: 0;
+              ">${i + 1}</span>
+              <span style="color: #d4d4d4; font-size: 13px;">${escapeHtml(s)}</span>
+            </div>
+          </div>
+        `
+          )
+          .join('');
+
+        overlay.innerHTML = `
+          <div style="padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #1e1e1e;">
+            <span style="font-size: 11px; color: #7c6bff; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;">${actionLabels[action] || '✨ Sugerencias'}</span>
+            <button id="ai-close-btn" style="background: none; border: none; cursor: pointer; color: #444; font-size: 16px; padding: 0; line-height: 1; transition: color 0.1s;">✕</button>
+          </div>
+          <div style="padding: 12px 14px; max-height: 280px; overflow-y: auto;">
+            ${suggestionsHtml}
+            <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #1a1a1a; display: flex; gap: 6px; align-items: center;">
+              <span style="font-size: 11px; color: #444;">Click para reemplazar</span>
+              <span style="font-size: 11px; color: #2a2a2a;">•</span>
+              <span style="font-size: 11px; color: #444;">Esc para cerrar</span>
+            </div>
+          </div>
+        `;
+
+        // Suggestion click handlers
+        overlay.querySelectorAll('.ai-suggestion').forEach((el) => {
+          el.addEventListener('mouseenter', () => {
+            (el as HTMLElement).style.background = '#1e1e1e';
+            (el as HTMLElement).style.borderColor = '#7c6bff44';
+          });
+          el.addEventListener('mouseleave', () => {
+            (el as HTMLElement).style.background = '#161616';
+            (el as HTMLElement).style.borderColor = '#222';
+          });
+          el.addEventListener('click', () => {
+            const text = el.getAttribute('data-text') || '';
+            replaceSelectedText(text);
+            removeOverlay();
+          });
+        });
+
+        overlay.querySelector('#ai-close-btn')?.addEventListener('click', removeOverlay);
+      } else if (state === 'error') {
+        overlay.innerHTML = `
+          <div style="padding: 14px 16px; display: flex; align-items: flex-start; gap: 10px;">
+            <span style="font-size: 16px;">⚠️</span>
+            <div>
+              <div style="font-size: 12px; color: #ff6b6b; font-weight: 500; margin-bottom: 4px;">Error</div>
+              <div style="font-size: 12px; color: #666;">${escapeHtml(error)}</div>
+            </div>
+            <button id="ai-close-btn" style="background: none; border: none; cursor: pointer; color: #444; font-size: 16px; padding: 0; line-height: 1; margin-left: auto;">✕</button>
+          </div>
+        `;
+        overlay.querySelector('#ai-close-btn')?.addEventListener('click', removeOverlay);
+      }
+
+      document.body.appendChild(overlay);
+
+      // Close on outside click
+      setTimeout(() => {
+        document.addEventListener('mousedown', handleOutsideClick);
+        document.addEventListener('keydown', handleEscape);
+      }, 100);
+    }
+
+    function handleOutsideClick(e: MouseEvent) {
+      if (overlay && !overlay.contains(e.target as Node)) {
+        removeOverlay();
+      }
+    }
+
+    function handleEscape(e: KeyboardEvent) {
+      if (e.key === 'Escape') removeOverlay();
+    }
+
+    function removeOverlay() {
+      overlay?.remove();
+      overlay = null;
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleEscape);
+    }
+
+    // ── Text Replacement ───────────────────────────────────────────────────────
+    function replaceSelectedText(newText: string) {
+      const selection = window.getSelection();
+
+      // Standard inputs / textareas
+      if (
+        targetElement &&
+        (targetElement instanceof HTMLInputElement || targetElement instanceof HTMLTextAreaElement)
+      ) {
+        const el = targetElement as HTMLInputElement | HTMLTextAreaElement;
+        const start = el.selectionStart ?? 0;
+        const end = el.selectionEnd ?? 0;
+        const before = el.value.slice(0, start);
+        const after = el.value.slice(end);
+        el.value = before + newText + after;
+        el.setSelectionRange(start + newText.length, start + newText.length);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        return;
+      }
+
+      // contenteditable (Slack, Notion, Gmail, etc.)
+      if (selection && selection.rangeCount > 0) {
+        const range = selection.getRangeAt(0);
+        range.deleteContents();
+        const textNode = document.createTextNode(newText);
+        range.insertNode(textNode);
+        range.setStartAfter(textNode);
+        range.setEndAfter(textNode);
+        selection.removeAllRanges();
+        selection.addRange(range);
+
+        // Trigger input events for React-based editors (Slack uses React)
+        const editableEl = targetElement || document.activeElement;
+        if (editableEl) {
+          editableEl.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }));
+          editableEl.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      }
+    }
+
+    // ── Helpers ────────────────────────────────────────────────────────────────
+    function isEditableElement(el: Element): boolean {
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) return true;
+      if ((el as HTMLElement).isContentEditable) return true;
+      return false;
+    }
+
+    function getSelectionPosition(): { top: number; left: number } {
+      const selection = window.getSelection();
+      if (selection && selection.rangeCount > 0) {
+        const rect = selection.getRangeAt(0).getBoundingClientRect();
+        // Selections inside <textarea>/<input> (e.g. GitHub PR review comments)
+        // yield an empty rect at 0,0 — fall back to the editable element itself.
+        if (rect.width > 0 || rect.height > 0) {
+          return clampPosition(rect.bottom + 8, rect.left);
+        }
+      }
+      if (targetElement) {
+        const rect = targetElement.getBoundingClientRect();
+        if (rect.width > 0 || rect.height > 0) {
+          return clampPosition(rect.bottom + 8, rect.left);
+        }
+      }
+      if (lastSelectionRect) {
+        return clampPosition(lastSelectionRect.bottom + 8, lastSelectionRect.left);
+      }
+      if (lastMousePosition.x || lastMousePosition.y) {
+        return clampPosition(lastMousePosition.y + 12, lastMousePosition.x);
+      }
+      return { top: 100, left: 100 };
+    }
+
+    function clampPosition(top: number, left: number): { top: number; left: number } {
+      return {
+        top: Math.max(Math.min(top, window.innerHeight - 320), 10),
+        left: Math.max(Math.min(left, window.innerWidth - 400), 10),
+      };
+    }
+
+    function escapeHtml(str: string): string {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function escapeAttr(str: string): string {
+      return str.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function injectStyles() {
+      if (document.getElementById('ai-writer-styles')) return;
+      const style = document.createElement('style');
+      style.id = 'ai-writer-styles';
+      style.textContent = `
+        @keyframes aiWriterSlideIn {
+          from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+          to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes aiPulse {
+          0%, 100% { opacity: 1; transform: scale(1); }
+          50%       { opacity: 0.4; transform: scale(0.7); }
+        }
+        #ai-writer-overlay ::-webkit-scrollbar { width: 4px; }
+        #ai-writer-overlay ::-webkit-scrollbar-track { background: transparent; }
+        #ai-writer-overlay ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 4px; }
+      `;
+      document.head.appendChild(style);
+    }
+  },
+});
