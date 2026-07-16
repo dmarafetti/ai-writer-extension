@@ -1,6 +1,6 @@
 {
   "name": "ai-writer-extension",
-  "version": "0.21.0",
+  "version": "0.24.0",
   "description": "AI-powered writing assistant Chrome extension",
   "scripts": {
     "dev": "wxt",
@@ -9,7 +9,6 @@
     "build": "wxt build",
     "test": "vitest run",
     "test:watch": "vitest",
-    "build:firefox": "wxt build -b firefox",
     "zip": "wxt zip"
   },
   "dependencies": {

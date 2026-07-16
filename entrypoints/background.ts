@@ -1,7 +1,7 @@
 import { defineBackground } from 'wxt/sandbox';
 import { DEFAULT_PROMPTS } from '../lib/prompts';
 import { parseSuggestions } from '../lib/parse';
-import { isSingleWord } from '../lib/text';
+import { contextMenuVisibility } from '../lib/menus';
 
 export default defineBackground(() => {
   /**
@@ -48,27 +48,20 @@ export default defineBackground(() => {
 
   // ── Show/hide items based on selection type ─────────────────────────────────
   /**
-   * Menu item ids shown only when the selection is a phrase (more than one word).
+   * Toggles menu items so a single-word selection shows synonyms/antonyms and a phrase
+   * shows the rewrite actions. Driven by selection-change messages from content scripts,
+   * since Chrome has no onShown event to adjust the menu at open time.
    */
-  const PHRASE_ITEMS = ['ai-fix-grammar', 'ai-improve', 'ai-shorten', 'ai-formal', 'ai-casual'];
-  /**
-   * Menu item ids shown only when the selection is a single word.
-   */
-  const WORD_ITEMS   = ['ai-synonyms', 'ai-antonyms'];
-
-  /**
-   * Firefox-only event fired before the context menu is displayed (undefined in Chrome).
-   */
-  const onShown = (chrome.contextMenus as any).onShown;
-  if (onShown) {
-    onShown.addListener((info: { selectionText?: string }) => {
-      const word = isSingleWord(info.selectionText || '');
-      const updates = [
-        ...PHRASE_ITEMS.map(id => chrome.contextMenus.update(id, { visible: !word })),
-        ...WORD_ITEMS.map(id   => chrome.contextMenus.update(id, { visible: word  })),
-      ];
-      Promise.all(updates).then(() => (chrome.contextMenus as any).refresh());
-    });
+  async function updateMenusForSelection(selectionText: string): Promise<void> {
+    try {
+      await Promise.all(
+        Object.entries(contextMenuVisibility(selectionText)).map(([id, visible]) =>
+          chrome.contextMenus.update(id, { visible })
+        )
+      );
+    } catch {
+      // Menus may not exist yet (first run before onInstalled); safe to ignore.
+    }
   }
 
   // ── Context Menu Click Handler ──────────────────────────────────────────────
@@ -119,6 +112,10 @@ export default defineBackground(() => {
 
   // ── Message Handler (from content/popup) ───────────────────────────────────
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    if (message.type === 'AI_WRITER_SELECTION') {
+      updateMenusForSelection(message.text || '');
+      return;
+    }
     if (message.type === 'AI_WRITER_PROCESS') {
       (async () => {
         try {

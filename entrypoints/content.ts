@@ -36,6 +36,26 @@ export default defineContentScript({
      */
     let lastSelectionRect: DOMRect | null = null;
 
+    /**
+     * Debounce timer for selection-change notifications to the background worker.
+     */
+    let selectionNotifyTimer: number | undefined;
+
+    // Tell the background which kind of selection is active (word vs phrase) so it can
+    // toggle the context-menu items before the menu opens. Debounced: selectionchange
+    // fires on every caret move while dragging.
+    document.addEventListener('selectionchange', () => {
+      clearTimeout(selectionNotifyTimer);
+      selectionNotifyTimer = window.setTimeout(() => {
+        const text = window.getSelection()?.toString().trim() || '';
+        if (text.length > 0) {
+          chrome.runtime
+            .sendMessage({ type: 'AI_WRITER_SELECTION', text })
+            .catch(() => {}); // extension reloaded / worker unavailable — menu keeps last state
+        }
+      }, 150);
+    });
+
     document.addEventListener('mouseup', (e) => {
       lastMousePosition = { x: e.clientX, y: e.clientY };
       const selection = window.getSelection();
