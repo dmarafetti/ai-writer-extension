@@ -10,7 +10,7 @@ Fix grammar, rewrite, translate and find synonyms on any site with Claude or GPT
 
 ## Detailed description
 
-AI Writer Assistant brings a professional writing editor to every text field in your
+AI Writing Assistant brings a professional writing editor to every text field in your
 browser. Select any text on any website (an email in Gmail, a message in Slack, a
 comment on GitHub, a post on LinkedIn), right-click, and choose what you need: fix
 grammar and spelling, improve the writing, shorten it, make it more formal or more

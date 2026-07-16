@@ -1,4 +1,4 @@
-# AI Writer Extension
+# AI Writing Assistant
 
 Chrome extension for AI-powered writing assistance. Supports Claude (Anthropic) and GPT (OpenAI).
 
@@ -38,7 +38,7 @@ tests/                    # Unit tests (Vitest)
 
 ### Main flow
 1. The user selects text on any page
-2. Right click → AI Writer → action
+2. Right click → AI Writing Assistant → action
 3. The background service worker calls the API
 4. The content script shows an overlay with suggestions
 5. Clicking a suggestion replaces the original text

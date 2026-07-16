@@ -1,0 +1,29 @@
+@import 'tailwindcss';
+
+/* GitHub-dark palette used across the extension pages. */
+@theme {
+  --color-canvas: #0d1117;
+  --color-surface: #161b22;
+  --color-raised: #21262d;
+  --color-edge: #21262d;
+  --color-edge-strong: #30363d;
+  --color-fg: #c9d1d9;
+  --color-muted: #8b949e;
+  --color-faint: #484f58;
+  --color-accent: #58a6ff;
+  --color-accent-deep: #1f6feb;
+  --color-accent-soft: #79c0ff;
+  --color-success: #3fb950;
+  --color-success-deep: #238636;
+  --color-danger: #f85149;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--color-canvas);
+    color-scheme: dark;
+  }
+}

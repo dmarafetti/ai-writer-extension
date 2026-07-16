@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import '../../assets/tailwind.css';
 
 /**
  * Root component of the toolbar popup. Shows a status dot with the configured provider
@@ -32,76 +33,56 @@ export default function Popup() {
   }, []);
 
   return (
-    <div style={{
-      width: 260,
-      background: '#0a0a0a',
-      color: '#e0e0e0',
-      fontFamily: 'system-ui, -apple-system, sans-serif',
-      padding: 0,
-    }}>
+    <div className="w-[260px] bg-[#0a0a0a] font-sans text-[#e0e0e0]">
       {/* Header */}
-      <div style={{
-        padding: '14px 16px 12px',
-        borderBottom: '1px solid #1a1a1a',
-        display: 'flex', alignItems: 'center', gap: 10,
-      }}>
-        <div style={{
-          width: 28, height: 28,
-          background: 'linear-gradient(135deg, #7c6bff, #a78bfa)',
-          borderRadius: 8,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 14,
-        }}>✦</div>
+      <div className="flex items-center gap-2.5 border-b border-[#1a1a1a] px-4 pb-3 pt-3.5">
+        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[#7c6bff] to-[#a78bfa] text-sm">
+          ✦
+        </div>
         <div>
-          <div style={{ fontSize: 14, fontWeight: 700, color: '#fff', letterSpacing: '-0.01em' }}>AI Writer</div>
-          <div style={{ fontSize: 10, color: '#555' }}>Writing assistant</div>
+          <div className="text-sm font-bold tracking-tight text-white">AI Writing Assistant</div>
+          <div className="text-[10px] text-[#555]">Powered by Claude & GPT</div>
         </div>
       </div>
 
       {/* Status */}
-      <div style={{ padding: '12px 16px', borderBottom: '1px solid #111' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{
-            width: 7, height: 7, borderRadius: '50%',
-            background: hasKey === null ? '#555' : hasKey ? '#4ade80' : '#f87171',
-          }} />
-          <span style={{ fontSize: 12, color: '#888' }}>
+      <div className="border-b border-[#111] px-4 py-3">
+        <div className="flex items-center gap-2">
+          <div
+            className={`h-[7px] w-[7px] rounded-full ${
+              hasKey === null ? 'bg-[#555]' : hasKey ? 'bg-[#4ade80]' : 'bg-[#f87171]'
+            }`}
+          />
+          <span className="text-xs text-[#888]">
             {hasKey === null ? 'Loading...' : hasKey ? `${provider === 'anthropic' ? 'Claude' : 'OpenAI'} connected` : 'No API key'}
           </span>
         </div>
         {hasKey && model && (
-          <div style={{ marginTop: 4, fontSize: 11, color: '#444', paddingLeft: 15 }}>{model}</div>
+          <div className="mt-1 pl-[15px] text-[11px] text-[#444]">{model}</div>
         )}
       </div>
 
       {/* Quick actions */}
-      <div style={{ padding: '10px 16px', borderBottom: '1px solid #111' }}>
-        <div style={{ fontSize: 10, color: '#444', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 8 }}>
+      <div className="border-b border-[#111] px-4 py-2.5">
+        <div className="mb-2 text-[10px] uppercase tracking-wide text-[#444]">
           How to use
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div className="flex flex-col gap-1.5">
           <Tip icon="→" text="Select text in any field" />
-          <Tip icon="→" text="Right click → AI Writer" />
+          <Tip icon="→" text="Right click → AI Writing Assistant" />
           <Tip icon="→" text="Or press ⌘⇧U for a quick improve" />
         </div>
       </div>
 
       {/* Open settings */}
-      <div style={{ padding: '10px 16px' }}>
+      <div className="px-4 py-2.5">
         <button
           onClick={() => chrome.runtime.openOptionsPage()}
-          style={{
-            width: '100%',
-            background: hasKey ? '#141414' : 'linear-gradient(135deg, #7c6bff22, #a78bfa22)',
-            border: `1px solid ${hasKey ? '#222' : '#7c6bff44'}`,
-            borderRadius: 8,
-            padding: '9px 14px',
-            color: hasKey ? '#888' : '#a78bfa',
-            cursor: 'pointer',
-            fontSize: 12,
-            fontWeight: 500,
-            transition: 'all 0.15s',
-          }}
+          className={`w-full cursor-pointer rounded-lg border px-3.5 py-2 text-xs font-medium transition-all ${
+            hasKey
+              ? 'border-[#222] bg-[#141414] text-[#888]'
+              : 'border-[#7c6bff44] bg-gradient-to-br from-[#7c6bff22] to-[#a78bfa22] text-[#a78bfa]'
+          }`}
         >
           {hasKey ? '⚙️ Settings' : '⚡ Set up API key'}
         </button>
@@ -118,9 +99,9 @@ export default function Popup() {
  */
 function Tip({ icon, text }: { icon: string; text: string }) {
   return (
-    <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-      <span style={{ fontSize: 11, color: '#7c6bff', flexShrink: 0 }}>{icon}</span>
-      <span style={{ fontSize: 11, color: '#666', lineHeight: 1.4 }}>{text}</span>
+    <div className="flex items-start gap-2">
+      <span className="shrink-0 text-[11px] text-[#7c6bff]">{icon}</span>
+      <span className="text-[11px] leading-snug text-[#666]">{text}</span>
     </div>
   );
 }

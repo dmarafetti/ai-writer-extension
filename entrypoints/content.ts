@@ -6,7 +6,7 @@ export default defineContentScript({
   runAt: 'document_idle',
 
   main() {
-    console.log(`[AI Writer] content script v${chrome.runtime.getManifest().version} loaded`);
+    console.log(`[AI Writing Assistant] content script v${chrome.runtime.getManifest().version} loaded`);
 
     // ── State ──────────────────────────────────────────────────────────────────
     /**

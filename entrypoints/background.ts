@@ -25,7 +25,7 @@ export default defineBackground(() => {
     chrome.contextMenus.removeAll(() => {
       chrome.contextMenus.create({
         id: 'ai-writer-root',
-        title: 'AI Writer',
+        title: 'AI Writing Assistant',
         contexts: ['selection'],
       });
 

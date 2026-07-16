@@ -1,11 +1,11 @@
-# Chrome Web Store Listing — AI Writer Assistant
+# Chrome Web Store Listing — AI Writing Assistant
 
 > Last Updated: 2026-07-16
 
 ## Store Listing
 
 **Extension Name**
-AI Writer Assistant
+AI Writing Assistant
 
 **Short Description**
 Fix grammar, rewrite, translate and find synonyms on any site with Claude or GPT. Select text, right-click, done.
@@ -34,7 +34,7 @@ English
 
 ### Screenshot Notes
 1. Overlay with suggestions next to selected text in Gmail (shows the core flow).
-2. Right-click context menu with the AI Writer actions over a selection.
+2. Right-click context menu with the AI Writing Assistant actions over a selection.
 3. Options page: provider/API key/model configuration.
 4. Prompts tab showing a custom prompt being edited.
 
@@ -42,7 +42,7 @@ English
 
 | Permission | Type | Justification |
 |------------|------|---------------|
-| `contextMenus` | permissions | Adds the "AI Writer" right-click menu over selected text — the primary way users trigger an action (fix grammar, translate, etc.). |
+| `contextMenus` | permissions | Adds the "AI Writing Assistant" right-click menu over selected text — the primary way users trigger an action (fix grammar, translate, etc.). |
 | `storage` | permissions | Saves the user's settings: chosen AI provider, model, custom prompts (synced), and their API key (device-local only, never synced). |
 | `https://api.anthropic.com/*` | host_permissions | Sends the user's selected text to Anthropic's API to generate suggestions, only when the user explicitly triggers an action and has configured Anthropic as their provider. |
 | `https://api.openai.com/*` | host_permissions | Sends the user's selected text to OpenAI's API to generate suggestions, only when the user explicitly triggers an action and has configured OpenAI as their provider. |

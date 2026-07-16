@@ -1,10 +1,16 @@
 import { defineConfig } from 'wxt';
+import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   extensionApi: 'chrome',
   modules: ['@wxt-dev/module-react'],
+  vite: () => ({
+    // @tailwindcss/vite types itself against its own bundled Vite, which clashes with
+    // the Vite instance WXT 0.19 ships; the plugin is runtime-compatible.
+    plugins: [tailwindcss() as never],
+  }),
   manifest: {
-    name: 'AI Writer Assistant',
+    name: 'AI Writing Assistant',
     description: 'Fix grammar, rewrite, translate and find synonyms on any site with Claude or GPT. Select text, right-click, done.',
     permissions: [
       'contextMenus',

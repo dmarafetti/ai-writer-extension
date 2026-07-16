@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
 import { DEFAULT_PROMPTS } from '../../lib/prompts';
+import '../../assets/tailwind.css';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 /**
@@ -49,6 +50,19 @@ const ACTIONS = [
   { id: 'translate_en', label: '🌐 Translate to English' },
   { id: 'translate_es', label: '🌐 Translate to Spanish' },
 ];
+
+// ── Shared styles ─────────────────────────────────────────────────────────────
+/**
+ * Base classes for text inputs, selects and textareas.
+ */
+const inputClass =
+  'w-full box-border rounded-lg border border-edge-strong bg-canvas px-3 py-2.5 font-mono text-[13px] text-fg outline-none transition-colors focus:border-accent-deep';
+
+/**
+ * Base classes for buttons.
+ */
+const btnClass =
+  'cursor-pointer rounded-lg border border-edge-strong bg-raised px-4.5 py-2.5 font-sans text-[13px] text-fg transition-all';
 
 // ── Main Options Component ────────────────────────────────────────────────────
 /**
@@ -157,64 +171,41 @@ export default function Options() {
   const models = settings.provider === 'anthropic' ? ANTHROPIC_MODELS : OPENAI_MODELS;
 
   return (
-    <div style={{
-      width: 640,
-      background: '#0d1117',
-      color: '#c9d1d9',
-      fontFamily: 'system-ui, -apple-system, sans-serif',
-    }}>
+    <div className="w-[640px] bg-canvas font-sans text-fg">
       {/* Header */}
-      <div style={{
-        borderBottom: '1px solid #21262d',
-        padding: '16px 24px',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '14px',
-        background: '#161b22',
-      }}>
-        <div style={{
-          width: 36, height: 36,
-          background: 'linear-gradient(135deg, #1f6feb, #388bfd)',
-          borderRadius: 10,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 18,
-        }}>✦</div>
+      <div className="flex items-center gap-3.5 border-b border-edge bg-surface px-6 py-4">
+        <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-gradient-to-br from-accent-deep to-[#388bfd] text-lg">
+          ✦
+        </div>
         <div>
-          <div style={{ fontFamily: 'system-ui, sans-serif', fontSize: 18, fontWeight: 700, color: '#fff', letterSpacing: '-0.02em' }}>
-            AI Writer
-          </div>
-          <div style={{ fontSize: 11, color: '#8b949e', fontFamily: 'system-ui, sans-serif' }}>
-            Extension settings
-          </div>
+          <div className="text-lg font-bold tracking-tight text-white">AI Writing Assistant</div>
+          <div className="text-[11px] text-muted">Extension settings</div>
         </div>
       </div>
 
-      <div style={{ padding: '20px 24px 24px' }}>
+      <div className="px-6 pb-6 pt-5">
         {/* Tabs */}
-        <div style={{ display: 'flex', gap: 4, marginBottom: 28, background: '#161b22', border: '1px solid #21262d', borderRadius: 8, padding: 4, width: 'fit-content' }}>
+        <div className="mb-7 flex w-fit gap-1 rounded-lg border border-edge bg-surface p-1">
           {(['general', 'prompts'] as const).map((tab) => (
-            <button key={tab} onClick={() => setActiveTab(tab)} style={{
-              padding: '6px 18px',
-              background: activeTab === tab ? '#21262d' : 'transparent',
-              border: activeTab === tab ? '1px solid #30363d' : '1px solid transparent',
-              borderRadius: 6,
-              color: activeTab === tab ? '#c9d1d9' : '#8b949e',
-              cursor: 'pointer',
-              fontSize: 12,
-              fontFamily: 'system-ui, sans-serif',
-              fontWeight: activeTab === tab ? 500 : 400,
-              transition: 'all 0.15s',
-            }}>
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={`cursor-pointer rounded-md border px-4.5 py-1.5 text-xs transition-all ${
+                activeTab === tab
+                  ? 'border-edge-strong bg-raised font-medium text-fg'
+                  : 'border-transparent text-muted'
+              }`}
+            >
               {tab === 'general' ? '⚙️ General' : '📝 Prompts'}
             </button>
           ))}
         </div>
 
         {activeTab === 'general' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+          <div className="flex flex-col gap-5">
             {/* Provider */}
             <Section title="AI provider">
-              <div style={{ display: 'flex', gap: 10 }}>
+              <div className="flex gap-2.5">
                 {(['anthropic', 'openai'] as Provider[]).map((p) => (
                   <ProviderCard
                     key={p}
@@ -233,22 +224,22 @@ export default function Options() {
 
             {/* API Key */}
             <Section title="API Key">
-              <div style={{ position: 'relative' }}>
+              <div className="relative">
                 <input
                   type={showKey ? 'text' : 'password'}
                   value={settings.apiKey}
                   onChange={(e) => setSettings((s) => ({ ...s, apiKey: e.target.value }))}
                   placeholder={settings.provider === 'anthropic' ? 'sk-ant-...' : 'sk-...'}
-                  style={inputStyle}
+                  className={inputClass}
                 />
-                <button onClick={() => setShowKey(!showKey)} style={{
-                  position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
-                  background: 'none', border: 'none', cursor: 'pointer', color: '#8b949e', fontSize: 14,
-                }}>
+                <button
+                  onClick={() => setShowKey(!showKey)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer border-none bg-transparent text-sm text-muted"
+                >
                   {showKey ? '🙈' : '👁'}
                 </button>
               </div>
-              <div style={{ marginTop: 6, fontSize: 11, color: '#8b949e', fontFamily: 'system-ui, sans-serif' }}>
+              <div className="mt-1.5 text-[11px] text-muted">
                 {settings.provider === 'anthropic'
                   ? '→ console.anthropic.com'
                   : '→ platform.openai.com/api-keys'}
@@ -260,7 +251,7 @@ export default function Options() {
               <select
                 value={settings.model}
                 onChange={(e) => setSettings((s) => ({ ...s, model: e.target.value }))}
-                style={{ ...inputStyle, cursor: 'pointer' }}
+                className={`${inputClass} cursor-pointer`}
               >
                 {models.map((m) => (
                   <option key={m.value} value={m.value}>{m.label}</option>
@@ -270,35 +261,35 @@ export default function Options() {
 
             {/* Shortcut info */}
             <Section title="Keyboard shortcuts">
-              <div style={{ background: '#161b22', border: '1px solid #21262d', borderRadius: 8, padding: '12px 14px', fontFamily: 'system-ui, sans-serif' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                  <span style={{ fontSize: 12, color: '#8b949e' }}>Improve selected text</span>
+              <div className="rounded-lg border border-edge bg-surface px-3.5 py-3">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-xs text-muted">Improve selected text</span>
                   <Kbd keys={['⌘', 'Shift', 'U']} />
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 12, color: '#8b949e' }}>Actions menu</span>
-                  <Kbd keys={['Right click', '→ AI Writer']} />
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-muted">Actions menu</span>
+                  <Kbd keys={['Right click', '→ AI Writing Assistant']} />
                 </div>
               </div>
             </Section>
 
             {/* Test connection */}
             <Section title="Test connection">
-              <button onClick={handleTest} disabled={testing || !settings.apiKey} style={{
-                ...btnStyle,
-                opacity: (testing || !settings.apiKey) ? 0.4 : 1,
-                cursor: (testing || !settings.apiKey) ? 'not-allowed' : 'pointer',
-              }}>
+              <button
+                onClick={handleTest}
+                disabled={testing || !settings.apiKey}
+                className={`${btnClass} disabled:cursor-not-allowed disabled:opacity-40`}
+              >
                 {testing ? '⏳ Testing...' : '🔌 Test connection'}
               </button>
               {testResult && (
-                <div style={{
-                  marginTop: 10, padding: '10px 12px', borderRadius: 8,
-                  background: testResult.ok ? 'rgba(46,160,67,0.15)' : 'rgba(248,81,73,0.15)',
-                  border: `1px solid ${testResult.ok ? 'rgba(46,160,67,0.4)' : 'rgba(248,81,73,0.4)'}`,
-                  fontSize: 12, color: testResult.ok ? '#3fb950' : '#f85149',
-                  fontFamily: 'system-ui, sans-serif',
-                }}>
+                <div
+                  className={`mt-2.5 rounded-lg border px-3 py-2.5 text-xs ${
+                    testResult.ok
+                      ? 'border-success/40 bg-success/15 text-success'
+                      : 'border-danger/40 bg-danger/15 text-danger'
+                  }`}
+                >
                   {testResult.msg}
                 </div>
               )}
@@ -308,14 +299,19 @@ export default function Options() {
 
         {activeTab === 'prompts' && (
           <div>
-            <div style={{ marginBottom: 16, fontSize: 12, color: '#8b949e', fontFamily: 'system-ui, sans-serif', lineHeight: 1.6 }}>
-              Customize the prompts for each action. Use <code style={{ background: '#161b22', border: '1px solid #30363d', padding: '1px 5px', borderRadius: 4, color: '#79c0ff' }}>{'{{text}}'}</code> to insert the selected text.
-              <br />Defaults are shown below — edit a prompt to customize it; clearing a field restores the default.
+            <div className="mb-4 text-xs leading-relaxed text-muted">
+              Customize the prompts for each action. Use{' '}
+              <code className="rounded border border-edge-strong bg-surface px-1 py-px text-accent-soft">
+                {'{{text}}'}
+              </code>{' '}
+              to insert the selected text.
+              <br />
+              Defaults are shown below — edit a prompt to customize it; clearing a field restores the default.
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div className="flex flex-col gap-3.5">
               {ACTIONS.map((action) => (
                 <div key={action.id}>
-                  <label style={{ display: 'block', fontSize: 12, color: '#8b949e', marginBottom: 6, fontFamily: 'system-ui, sans-serif' }}>
+                  <label className="mb-1.5 block text-xs text-muted">
                     {action.label}
                   </label>
                   <textarea
@@ -326,12 +322,7 @@ export default function Options() {
                     }))}
                     placeholder="Add custom prompt"
                     rows={3}
-                    style={{
-                      ...inputStyle,
-                      resize: 'vertical',
-                      minHeight: 72,
-                      lineHeight: 1.5,
-                    }}
+                    className={`${inputClass} min-h-[72px] resize-y leading-normal`}
                   />
                 </div>
               ))}
@@ -340,19 +331,14 @@ export default function Options() {
         )}
 
         {/* Save button */}
-        <div style={{ marginTop: 28, display: 'flex', gap: 10, alignItems: 'center' }}>
-          <button onClick={handleSave} style={{
-            ...btnStyle,
-            background: '#238636',
-            border: '1px solid rgba(240,246,252,0.1)',
-            color: '#fff',
-            fontWeight: 600,
-          }}>
+        <div className="mt-7 flex items-center gap-2.5">
+          <button
+            onClick={handleSave}
+            className={`${btnClass} border-white/10 bg-success-deep font-semibold text-white`}
+          >
             {saved ? '✓ Saved' : 'Save changes'}
           </button>
-          {saveError && (
-            <span style={{ fontSize: 12, color: '#f85149' }}>⚠️ {saveError}</span>
-          )}
+          {saveError && <span className="text-xs text-danger">⚠️ {saveError}</span>}
         </div>
       </div>
     </div>
@@ -370,7 +356,7 @@ export default function Options() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <div style={{ fontSize: 11, color: '#8b949e', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 10 }}>
+      <div className="mb-2.5 text-[11px] uppercase tracking-wider text-muted">
         {title}
       </div>
       {children}
@@ -393,17 +379,17 @@ function ProviderCard({ provider, selected, onClick }: { provider: Provider; sel
   }[provider];
 
   return (
-    <button onClick={onClick} style={{
-      flex: 1, padding: '14px 16px',
-      background: selected ? '#161b22' : '#0d1117',
-      border: `1px solid ${selected ? '#1f6feb' : '#30363d'}`,
-      borderRadius: 10, cursor: 'pointer', textAlign: 'left',
-      transition: 'all 0.15s',
-      boxShadow: selected ? '0 0 0 1px rgba(31,111,235,0.4)' : 'none',
-    }}>
-      <div style={{ fontSize: 20, marginBottom: 6, color: selected ? '#58a6ff' : '#8b949e' }}>{info.emoji}</div>
-      <div style={{ fontFamily: 'system-ui, sans-serif', fontSize: 13, fontWeight: 600, color: selected ? '#c9d1d9' : '#8b949e' }}>{info.name}</div>
-      <div style={{ fontFamily: 'system-ui, sans-serif', fontSize: 11, color: '#8b949e', marginTop: 2 }}>{info.sub}</div>
+    <button
+      onClick={onClick}
+      className={`flex-1 cursor-pointer rounded-[10px] border p-4 text-left transition-all ${
+        selected
+          ? 'border-accent-deep bg-surface shadow-[0_0_0_1px_rgba(31,111,235,0.4)]'
+          : 'border-edge-strong bg-canvas'
+      }`}
+    >
+      <div className={`mb-1.5 text-xl ${selected ? 'text-accent' : 'text-muted'}`}>{info.emoji}</div>
+      <div className={`text-[13px] font-semibold ${selected ? 'text-fg' : 'text-muted'}`}>{info.name}</div>
+      <div className="mt-0.5 text-[11px] text-muted">{info.sub}</div>
     </button>
   );
 }
@@ -416,55 +402,20 @@ function ProviderCard({ provider, selected, onClick }: { provider: Provider; sel
  */
 function Kbd({ keys }: { keys: string[] }) {
   return (
-    <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+    <div className="flex items-center gap-1">
       {keys.map((k, i) => (
         <React.Fragment key={i}>
-          <kbd style={{
-            background: '#161b22', border: '1px solid #30363d', borderBottom: '2px solid #30363d', borderRadius: 4,
-            padding: '2px 7px', fontSize: 11, color: '#c9d1d9',
-            fontFamily: 'system-ui, sans-serif',
-          }}>{k}</kbd>
+          <kbd className="rounded border border-edge-strong border-b-2 bg-surface px-[7px] py-0.5 font-sans text-[11px] text-fg">
+            {k}
+          </kbd>
           {i < keys.length - 1 && k !== 'Right click' && (
-            <span style={{ color: '#484f58', fontSize: 10 }}>+</span>
+            <span className="text-[10px] text-faint">+</span>
           )}
         </React.Fragment>
       ))}
     </div>
   );
 }
-
-// ── Shared styles ─────────────────────────────────────────────────────────────
-/**
- * Base style for text inputs, selects and textareas.
- */
-const inputStyle: React.CSSProperties = {
-  width: '100%',
-  background: '#0d1117',
-  border: '1px solid #30363d',
-  borderRadius: 8,
-  padding: '10px 12px',
-  color: '#c9d1d9',
-  fontSize: 13,
-  fontFamily: 'ui-monospace, SFMono-Regular, monospace',
-  outline: 'none',
-  boxSizing: 'border-box',
-  transition: 'border-color 0.15s',
-};
-
-/**
- * Base style for buttons.
- */
-const btnStyle: React.CSSProperties = {
-  background: '#21262d',
-  border: '1px solid #30363d',
-  borderRadius: 8,
-  padding: '9px 18px',
-  color: '#c9d1d9',
-  cursor: 'pointer',
-  fontSize: 13,
-  fontFamily: 'system-ui, sans-serif',
-  transition: 'all 0.15s',
-};
 
 // ── Mount ─────────────────────────────────────────────────────────────────────
 const root = createRoot(document.getElementById('root')!);
