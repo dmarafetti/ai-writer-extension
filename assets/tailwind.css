@@ -1,4 +1,32 @@
+@layer theme, base, components, utilities;
+
 @import 'tailwindcss';
+@import 'tw-animate-css';
+
+/* HeroUI v3 — selective imports (mirrors @heroui/styles/dist/index.css
+   but pulls only the component styles we actually use). */
+@import '@heroui/styles/base' layer(base);
+@import '@heroui/styles/base/scrollbar.css' layer(base);
+@import '@heroui/styles/themes/default';
+@import '@heroui/styles/utilities';
+@import '@heroui/styles/variants';
+
+/* Per-component styles: add one line per HeroUI component adopted. */
+@import '@heroui/styles/components/button.css' layer(components);
+@import '@heroui/styles/components/tabs.css' layer(components);
+@import '@heroui/styles/components/textfield.css' layer(components);
+@import '@heroui/styles/components/input.css' layer(components);
+@import '@heroui/styles/components/textarea.css' layer(components);
+@import '@heroui/styles/components/label.css' layer(components);
+@import '@heroui/styles/components/select.css' layer(components);
+@import '@heroui/styles/components/list-box.css' layer(components);
+@import '@heroui/styles/components/list-box-item.css' layer(components);
+@import '@heroui/styles/components/popover.css' layer(components);
+@import '@heroui/styles/components/kbd.css' layer(components);
+@import '@heroui/styles/components/alert.css' layer(components);
+@import '@heroui/styles/components/radio-group.css' layer(components);
+@import '@heroui/styles/components/radio.css' layer(components);
+@import '@heroui/styles/components/spinner.css' layer(components);
 
 /* GitHub-dark palette used across the extension pages. */
 @theme {

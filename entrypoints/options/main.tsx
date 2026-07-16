@@ -1,5 +1,20 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
+import {
+  Alert,
+  Button,
+  Input,
+  Kbd,
+  Label,
+  ListBox,
+  Radio,
+  RadioGroup,
+  Select,
+  Spinner,
+  Tabs,
+  TextArea,
+  TextField,
+} from '@heroui/react';
 import { DEFAULT_PROMPTS } from '../../lib/prompts';
 import '../../assets/tailwind.css';
 
@@ -51,19 +66,6 @@ const ACTIONS = [
   { id: 'translate_es', label: '🌐 Translate to Spanish' },
 ];
 
-// ── Shared styles ─────────────────────────────────────────────────────────────
-/**
- * Base classes for text inputs, selects and textareas.
- */
-const inputClass =
-  'w-full box-border rounded-lg border border-edge-strong bg-canvas px-3 py-2.5 font-mono text-[13px] text-fg outline-none transition-colors focus:border-accent-deep';
-
-/**
- * Base classes for buttons.
- */
-const btnClass =
-  'cursor-pointer rounded-lg border border-edge-strong bg-raised px-4.5 py-2.5 font-sans text-[13px] text-fg transition-all';
-
 // ── Main Options Component ────────────────────────────────────────────────────
 /**
  * Root component of the options page. Renders two tabs: "General", where the user picks
@@ -82,7 +84,6 @@ export default function Options() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; msg: string } | null>(null);
-  const [activeTab, setActiveTab] = useState<'general' | 'prompts'>('general');
   const [showKey, setShowKey] = useState(false);
 
   useEffect(() => {
@@ -172,133 +173,163 @@ export default function Options() {
 
   return (
     <div className="w-[640px] bg-canvas font-sans text-fg">
-      {/* Header */}
-      <div className="flex items-center gap-3.5 border-b border-edge bg-surface px-6 py-4">
-        <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-gradient-to-br from-accent-deep to-[#388bfd] text-lg">
-          ✦
-        </div>
-        <div>
-          <div className="text-lg font-bold tracking-tight text-white">AI Writing Assistant</div>
-          <div className="text-[11px] text-muted">Extension settings</div>
-        </div>
-      </div>
+      <div className="p-6">
+        <Tabs defaultSelectedKey="general">
+          <Tabs.ListContainer className="mb-7">
+            <Tabs.List aria-label="Settings sections">
+              <Tabs.Tab id="general">
+                ⚙️ General
+                <Tabs.Indicator />
+              </Tabs.Tab>
+              <Tabs.Tab id="prompts">
+                📝 Prompts
+                <Tabs.Indicator />
+              </Tabs.Tab>
+            </Tabs.List>
+          </Tabs.ListContainer>
 
-      <div className="px-6 pb-6 pt-5">
-        {/* Tabs */}
-        <div className="mb-7 flex w-fit gap-1 rounded-lg border border-edge bg-surface p-1">
-          {(['general', 'prompts'] as const).map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`cursor-pointer rounded-md border px-4.5 py-1.5 text-xs transition-all ${
-                activeTab === tab
-                  ? 'border-edge-strong bg-raised font-medium text-fg'
-                  : 'border-transparent text-muted'
-              }`}
-            >
-              {tab === 'general' ? '⚙️ General' : '📝 Prompts'}
-            </button>
-          ))}
-        </div>
-
-        {activeTab === 'general' && (
-          <div className="flex flex-col gap-5">
-            {/* Provider */}
-            <Section title="AI provider">
-              <div className="flex gap-2.5">
-                {(['anthropic', 'openai'] as Provider[]).map((p) => (
-                  <ProviderCard
-                    key={p}
-                    provider={p}
-                    selected={settings.provider === p}
-                    onClick={() => setSettings((s) => ({
+          <Tabs.Panel id="general">
+            <div className="flex flex-col gap-5">
+              {/* Provider */}
+              <Section title="AI provider">
+                <RadioGroup
+                  aria-label="AI provider"
+                  orientation="horizontal"
+                  value={settings.provider}
+                  onChange={(value) => {
+                    const p = value as Provider;
+                    setSettings((s) => ({
                       ...s,
                       provider: p,
                       model: p === 'anthropic' ? 'claude-sonnet-4-20250514' : 'gpt-5.6-sol',
                       apiKey: '',
-                    }))}
-                  />
-                ))}
-              </div>
-            </Section>
-
-            {/* API Key */}
-            <Section title="API Key">
-              <div className="relative">
-                <input
-                  type={showKey ? 'text' : 'password'}
-                  value={settings.apiKey}
-                  onChange={(e) => setSettings((s) => ({ ...s, apiKey: e.target.value }))}
-                  placeholder={settings.provider === 'anthropic' ? 'sk-ant-...' : 'sk-...'}
-                  className={inputClass}
-                />
-                <button
-                  onClick={() => setShowKey(!showKey)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer border-none bg-transparent text-sm text-muted"
+                    }));
+                  }}
+                  className="w-full"
                 >
-                  {showKey ? '🙈' : '👁'}
-                </button>
-              </div>
-              <div className="mt-1.5 text-[11px] text-muted">
-                {settings.provider === 'anthropic'
-                  ? '→ console.anthropic.com'
-                  : '→ platform.openai.com/api-keys'}
-              </div>
-            </Section>
+                  <div className="flex w-full gap-2.5">
+                    {(['anthropic', 'openai'] as Provider[]).map((p) => (
+                      <ProviderCard key={p} provider={p} selected={settings.provider === p} />
+                    ))}
+                  </div>
+                </RadioGroup>
+              </Section>
 
-            {/* Model */}
-            <Section title="Model">
-              <select
-                value={settings.model}
-                onChange={(e) => setSettings((s) => ({ ...s, model: e.target.value }))}
-                className={`${inputClass} cursor-pointer`}
-              >
-                {models.map((m) => (
-                  <option key={m.value} value={m.value}>{m.label}</option>
-                ))}
-              </select>
-            </Section>
-
-            {/* Shortcut info */}
-            <Section title="Keyboard shortcuts">
-              <div className="rounded-lg border border-edge bg-surface px-3.5 py-3">
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="text-xs text-muted">Improve selected text</span>
-                  <Kbd keys={['⌘', 'Shift', 'U']} />
+              {/* API Key */}
+              <Section title="API Key">
+                <div className="relative">
+                  <TextField
+                    aria-label="API Key"
+                    type={showKey ? 'text' : 'password'}
+                    value={settings.apiKey}
+                    onChange={(apiKey) => setSettings((s) => ({ ...s, apiKey }))}
+                    fullWidth
+                  >
+                    <Input
+                      placeholder={settings.provider === 'anthropic' ? 'sk-ant-...' : 'sk-...'}
+                      className="pr-10 font-mono text-[13px]"
+                    />
+                  </TextField>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    isIconOnly
+                    aria-label={showKey ? 'Hide API key' : 'Show API key'}
+                    onPress={() => setShowKey(!showKey)}
+                    className="absolute right-1 top-1/2 -translate-y-1/2"
+                  >
+                    {showKey ? '🙈' : '👁'}
+                  </Button>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-muted">Actions menu</span>
-                  <Kbd keys={['Right click', '→ AI Writing Assistant']} />
+                <div className="mt-1.5 text-[11px] text-muted">
+                  {settings.provider === 'anthropic'
+                    ? '→ console.anthropic.com'
+                    : '→ platform.openai.com/api-keys'}
                 </div>
-              </div>
-            </Section>
+              </Section>
 
-            {/* Test connection */}
-            <Section title="Test connection">
-              <button
-                onClick={handleTest}
-                disabled={testing || !settings.apiKey}
-                className={`${btnClass} disabled:cursor-not-allowed disabled:opacity-40`}
-              >
-                {testing ? '⏳ Testing...' : '🔌 Test connection'}
-              </button>
-              {testResult && (
-                <div
-                  className={`mt-2.5 rounded-lg border px-3 py-2.5 text-xs ${
-                    testResult.ok
-                      ? 'border-success/40 bg-success/15 text-success'
-                      : 'border-danger/40 bg-danger/15 text-danger'
-                  }`}
+              {/* Model */}
+              <Section title="Model">
+                <Select
+                  aria-label="Model"
+                  fullWidth
+                  value={settings.model}
+                  onChange={(value) => {
+                    if (typeof value === 'string') {
+                      setSettings((s) => ({ ...s, model: value }));
+                    }
+                  }}
                 >
-                  {testResult.msg}
-                </div>
-              )}
-            </Section>
-          </div>
-        )}
+                  <Select.Trigger>
+                    <Select.Value />
+                    <Select.Indicator />
+                  </Select.Trigger>
+                  <Select.Popover>
+                    <ListBox>
+                      {models.map((m) => (
+                        <ListBox.Item key={m.value} id={m.value} textValue={m.label}>
+                          {m.label}
+                          <ListBox.ItemIndicator />
+                        </ListBox.Item>
+                      ))}
+                    </ListBox>
+                  </Select.Popover>
+                </Select>
+              </Section>
 
-        {activeTab === 'prompts' && (
-          <div>
+              {/* Shortcut info */}
+              <Section title="Keyboard shortcuts">
+                <div className="rounded-lg border border-edge bg-surface px-3.5 py-3">
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="text-xs text-muted">Improve selected text</span>
+                    <Kbd>
+                      <Kbd.Abbr keyValue="command" />
+                      <Kbd.Abbr keyValue="shift" />
+                      <Kbd.Content>U</Kbd.Content>
+                    </Kbd>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs text-muted">Actions menu</span>
+                    <div className="flex items-center gap-1">
+                      <Kbd>
+                        <Kbd.Content>Right click</Kbd.Content>
+                      </Kbd>
+                      <Kbd>
+                        <Kbd.Content>→ AI Writing Assistant</Kbd.Content>
+                      </Kbd>
+                    </div>
+                  </div>
+                </div>
+              </Section>
+
+              {/* Test connection */}
+              <Section title="Test connection">
+                <Button
+                  variant="secondary"
+                  onPress={handleTest}
+                  isDisabled={testing || !settings.apiKey}
+                  isPending={testing}
+                >
+                  {({ isPending }) => (
+                    <>
+                      {isPending && <Spinner color="current" size="sm" />}
+                      {isPending ? 'Testing...' : '🔌 Test connection'}
+                    </>
+                  )}
+                </Button>
+                {testResult && (
+                  <Alert status={testResult.ok ? 'success' : 'danger'} className="mt-2.5">
+                    <Alert.Indicator />
+                    <Alert.Content>
+                      <Alert.Description>{testResult.msg}</Alert.Description>
+                    </Alert.Content>
+                  </Alert>
+                )}
+              </Section>
+            </div>
+          </Tabs.Panel>
+
+          <Tabs.Panel id="prompts">
             <div className="mb-4 text-xs leading-relaxed text-muted">
               Customize the prompts for each action. Use{' '}
               <code className="rounded border border-edge-strong bg-surface px-1 py-px text-accent-soft">
@@ -310,34 +341,33 @@ export default function Options() {
             </div>
             <div className="flex flex-col gap-3.5">
               {ACTIONS.map((action) => (
-                <div key={action.id}>
-                  <label className="mb-1.5 block text-xs text-muted">
-                    {action.label}
-                  </label>
-                  <textarea
-                    value={settings.customPrompts[action.id] ?? DEFAULT_PROMPTS[action.id]}
-                    onChange={(e) => setSettings((s) => ({
-                      ...s,
-                      customPrompts: { ...s.customPrompts, [action.id]: e.target.value },
-                    }))}
-                    placeholder="Add custom prompt"
+                <TextField
+                  key={action.id}
+                  fullWidth
+                  value={settings.customPrompts[action.id] ?? DEFAULT_PROMPTS[action.id]}
+                  onChange={(prompt) => setSettings((s) => ({
+                    ...s,
+                    customPrompts: { ...s.customPrompts, [action.id]: prompt },
+                  }))}
+                >
+                  <Label>{action.label}</Label>
+                  <TextArea
                     rows={3}
-                    className={`${inputClass} min-h-[72px] resize-y leading-normal`}
+                    placeholder="Add custom prompt"
+                    className="min-h-[72px] font-mono text-[13px] leading-normal"
+                    style={{ resize: 'vertical' }}
                   />
-                </div>
+                </TextField>
               ))}
             </div>
-          </div>
-        )}
+          </Tabs.Panel>
+        </Tabs>
 
         {/* Save button */}
         <div className="mt-7 flex items-center gap-2.5">
-          <button
-            onClick={handleSave}
-            className={`${btnClass} border-white/10 bg-success-deep font-semibold text-white`}
-          >
+          <Button variant="primary" onPress={handleSave}>
             {saved ? '✓ Saved' : 'Save changes'}
-          </button>
+          </Button>
           {saveError && <span className="text-xs text-danger">⚠️ {saveError}</span>}
         </div>
       </div>
@@ -365,55 +395,34 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 /**
- * Clickable card showing a provider's logo mark, name and model family. Highlights with
- * a blue border when selected; clicking it switches the provider and resets model/key.
+ * Radio styled as a clickable card showing a provider's logo mark, name and model family.
+ * Highlights with a blue border when selected; selecting it switches the provider and
+ * resets model/key (handled by the parent RadioGroup's onChange).
  *
  * @param provider Which provider the card represents ('anthropic' | 'openai').
  * @param selected Whether this provider is the currently chosen one.
- * @param onClick  Called when the user picks this card.
  */
-function ProviderCard({ provider, selected, onClick }: { provider: Provider; selected: boolean; onClick: () => void }) {
+function ProviderCard({ provider, selected }: { provider: Provider; selected: boolean }) {
   const info = {
     anthropic: { emoji: '◆', name: 'Anthropic', sub: 'Claude models' },
     openai: { emoji: '○', name: 'OpenAI', sub: 'GPT models' },
   }[provider];
 
   return (
-    <button
-      onClick={onClick}
-      className={`flex-1 cursor-pointer rounded-[10px] border p-4 text-left transition-all ${
+    <Radio
+      value={provider}
+      className={`flex-1 cursor-pointer rounded-[10px] border p-4 transition-all ${
         selected
           ? 'border-accent-deep bg-surface shadow-[0_0_0_1px_rgba(31,111,235,0.4)]'
           : 'border-edge-strong bg-canvas'
       }`}
     >
-      <div className={`mb-1.5 text-xl ${selected ? 'text-accent' : 'text-muted'}`}>{info.emoji}</div>
-      <div className={`text-[13px] font-semibold ${selected ? 'text-fg' : 'text-muted'}`}>{info.name}</div>
-      <div className="mt-0.5 text-[11px] text-muted">{info.sub}</div>
-    </button>
-  );
-}
-
-/**
- * Renders a keyboard shortcut as a row of <kbd> key caps joined by "+" separators
- * (text entries like "Right click" are shown without the separator).
- *
- * @param keys Key names to display, in order (e.g. ['⌘', 'Shift', 'A']).
- */
-function Kbd({ keys }: { keys: string[] }) {
-  return (
-    <div className="flex items-center gap-1">
-      {keys.map((k, i) => (
-        <React.Fragment key={i}>
-          <kbd className="rounded border border-edge-strong border-b-2 bg-surface px-[7px] py-0.5 font-sans text-[11px] text-fg">
-            {k}
-          </kbd>
-          {i < keys.length - 1 && k !== 'Right click' && (
-            <span className="text-[10px] text-faint">+</span>
-          )}
-        </React.Fragment>
-      ))}
-    </div>
+      <Radio.Content className="block text-left">
+        <div className={`mb-1.5 text-xl ${selected ? 'text-accent' : 'text-muted'}`}>{info.emoji}</div>
+        <div className={`text-[13px] font-semibold ${selected ? 'text-fg' : 'text-muted'}`}>{info.name}</div>
+        <div className="mt-0.5 text-[11px] text-muted">{info.sub}</div>
+      </Radio.Content>
+    </Radio>
   );
 }
 
