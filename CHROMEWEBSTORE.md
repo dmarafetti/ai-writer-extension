@@ -1,0 +1,105 @@
+# Chrome Web Store Listing — AI Writer Assistant
+
+> Last Updated: 2026-07-16
+
+## Store Listing
+
+**Extension Name**
+AI Writer Assistant
+
+**Short Description**
+Fix grammar, rewrite, translate and find synonyms on any site with Claude or GPT. Select text, right-click, done.
+
+**Detailed Description**
+See `STORE_LISTING.md` (detailed description section) — kept there as the single copy source.
+
+**Category**
+Productivity
+
+**Single Purpose**
+Rewrites, corrects and translates text the user selects on a web page, replacing it in place with the chosen suggestion.
+
+**Primary Language**
+English
+
+## Graphics & Assets
+
+| Asset | Dimensions | Status | Filename |
+|-------|-----------|--------|----------|
+| Store Icon [REQUIRED] | 128×128 PNG | ✅ Ready | `public/icon-128.png` |
+| Screenshot 1 [REQUIRED] | 1280×800 or 640×400 | ⬜ Not created | |
+| Screenshot 2 [RECOMMENDED] | 1280×800 or 640×400 | ⬜ Not created | |
+| Screenshot 3 [RECOMMENDED] | 1280×800 or 640×400 | ⬜ Not created | |
+| Small Promo Tile [RECOMMENDED] | 440×280 | ⬜ Not created | |
+
+### Screenshot Notes
+1. Overlay with suggestions next to selected text in Gmail (shows the core flow).
+2. Right-click context menu with the AI Writer actions over a selection.
+3. Options page: provider/API key/model configuration.
+4. Prompts tab showing a custom prompt being edited.
+
+## Permissions Justification
+
+| Permission | Type | Justification |
+|------------|------|---------------|
+| `contextMenus` | permissions | Adds the "AI Writer" right-click menu over selected text — the primary way users trigger an action (fix grammar, translate, etc.). |
+| `storage` | permissions | Saves the user's settings: chosen AI provider, model, custom prompts (synced), and their API key (device-local only, never synced). |
+| `https://api.anthropic.com/*` | host_permissions | Sends the user's selected text to Anthropic's API to generate suggestions, only when the user explicitly triggers an action and has configured Anthropic as their provider. |
+| `https://api.openai.com/*` | host_permissions | Sends the user's selected text to OpenAI's API to generate suggestions, only when the user explicitly triggers an action and has configured OpenAI as their provider. |
+
+Note: the content script runs on all sites (`<all_urls>` in `content_scripts`) because the extension's single purpose is to work in any text field on any website the user is writing in. It only reads the user's explicit text selection and injects the suggestions panel; it does not read or collect page content.
+
+## Privacy & Data Use
+
+### Data Collection
+
+**Does the extension collect user data?** Yes (user-selected text is transmitted to the AI provider the user configured; nothing is collected by the developer).
+
+| Data Type | Collected? | Transmitted Off-Device? | Purpose | Shared with Third Parties? |
+|-----------|-----------|------------------------|---------|---------------------------|
+| Personally identifiable info | No | — | — | No |
+| Health info | No | — | — | No |
+| Financial info | No | — | — | No |
+| Authentication info | Yes (user's own API key) | No (stored in `chrome.storage.local` on-device; sent only to the provider it belongs to as the auth header) | Authenticate the user's API requests | No |
+| Personal communications | No | — | — | No |
+| Location | No | — | — | No |
+| Web history | No | — | — | No |
+| User activity | No | — | — | No |
+| Website content | Yes (only text the user explicitly selects and submits) | Yes, to the user's configured AI provider (Anthropic or OpenAI) | Generate the requested suggestions | Only the provider processing the request |
+
+### Data Use Certification
+- [x] Data is NOT sold to third parties
+- [x] Data is NOT used for purposes unrelated to the extension's core functionality
+- [x] Data is NOT used for creditworthiness or lending purposes
+
+## Privacy Policy
+
+**Privacy Policy URL** [REQUIRED]
+⬜ Pending — host a privacy policy (GitHub Pages of this repo works) stating: no developer servers, no analytics, no tracking; selected text goes only to the user-configured AI provider; API key stays on-device.
+
+## Distribution
+
+**Visibility**: Public
+**Regions**: All regions
+
+## Developer Info
+
+**Publisher Name**: dmarafetti
+**Contact Email**: dmarafetti@gmail.com
+**Support URL / Email**: https://github.com/dmarafetti/ai-writer-extension/issues
+**Homepage URL**: https://github.com/dmarafetti/ai-writer-extension
+
+## Version History
+
+| Version | Date | Changes | Status |
+|---------|------|---------|--------|
+| — | — | Not yet submitted | Draft |
+
+## Review Notes
+
+### Known Issues / Limitations
+- Content script matches `<all_urls>` — justified above; expect the reviewer to ask about it.
+- Publishing ZIP (`npm run zip`) must exclude `.git/`, `node_modules/`, `.env` and this file.
+
+### Rejection History
+(none)

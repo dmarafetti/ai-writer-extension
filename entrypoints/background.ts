@@ -120,10 +120,15 @@ export default defineBackground(() => {
   // ── Message Handler (from content/popup) ───────────────────────────────────
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (message.type === 'AI_WRITER_PROCESS') {
-      processWithAI(message.text, message.action, message.settingsOverride)
-        .then((result) => sendResponse({ success: true, suggestions: result }))
-        .catch((err) => sendResponse({ success: false, error: err.message }));
-      return true;
+      (async () => {
+        try {
+          const result = await processWithAI(message.text, message.action, message.settingsOverride);
+          sendResponse({ success: true, suggestions: result });
+        } catch (err: any) {
+          sendResponse({ success: false, error: err.message });
+        }
+      })();
+      return true; // keeps the message channel open for the async response
     }
   });
 

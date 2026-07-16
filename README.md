@@ -1,85 +1,87 @@
 # AI Writer Extension
 
-Chrome extension para asistencia de escritura con IA. Soporta Claude (Anthropic) y GPT (OpenAI).
+Chrome extension for AI-powered writing assistance. Supports Claude (Anthropic) and GPT (OpenAI).
 
 ## Setup
 
 ```bash
 npm install
-npm run dev     # desarrollo con hot reload
-npm run build   # build de producción
+npm run dev     # development with hot reload
+npm run build   # production build
+npm test        # run unit tests
 ```
 
-## Instalar en Chrome (desarrollo)
+## Install in Chrome (development)
 
 1. `npm run build`
-2. Abrí `chrome://extensions`
-3. Activá "Modo desarrollador" (arriba a la derecha)
-4. Click en "Cargar descomprimida" → seleccioná la carpeta `.output/chrome-mv3`
-5. Abrí la extensión y configurá tu API key
+2. Open `chrome://extensions`
+3. Enable "Developer mode" (top right)
+4. Click "Load unpacked" → select the `.output/chrome-mv3` folder
+5. Open the extension and configure your API key
 
-## Estructura del proyecto
+## Project structure
 
 ```
-src/
-├── background/
-│   └── index.ts          # Service worker: menú contextual + llamadas a API
-├── content/
-│   └── index.ts          # Script inyectado en páginas: overlay de sugerencias
-├── options/
-│   └── index.tsx         # Página de configuración (React)
-└── popup/
-    └── index.tsx         # Popup del toolbar (React)
+entrypoints/
+├── background.ts         # Service worker: context menu, shortcut relay + API calls
+├── content.ts            # Script injected into pages: suggestions overlay
+├── options/              # Settings page (React)
+└── popup/                # Toolbar popup (React)
+lib/
+├── prompts.ts            # Default prompts and anti-AI-tone style rules
+├── parse.ts              # Model reply parsing
+└── text.ts               # Pure text/position helpers
+tests/                    # Unit tests (Vitest)
 ```
 
-## Cómo funciona
+## How it works
 
-### Flujo principal
-1. Usuario selecciona texto en cualquier página
-2. Click derecho → AI Writer → acción
-3. Background service worker llama a la API
-4. Content script muestra overlay con sugerencias
-5. Click en sugerencia reemplaza el texto original
+### Main flow
+1. The user selects text on any page
+2. Right click → AI Writer → action
+3. The background service worker calls the API
+4. The content script shows an overlay with suggestions
+5. Clicking a suggestion replaces the original text
 
-### Reemplazo de texto
-Soporta tres tipos de editores:
-- `<input>` y `<textarea>` estándar
+### Text replacement
+Three kinds of editors are supported:
+- Standard `<input>` and `<textarea>`
 - `contenteditable` (Slack, Gmail, Notion, Linear, etc.)
-- Editores React (Slack ProseMirror) via eventos sintéticos
+- React-based editors (Slack ProseMirror) via synthetic events
 
-### Seguridad
-- Las API keys se guardan en `chrome.storage.sync` (local, cifrado por Chrome)
-- Las llamadas a la API van directo desde el background worker (sin servidor intermediario)
-- Nunca se envían datos a servidores propios
+### Security
+- The API key is stored in `chrome.storage.local` (never synced to the Google account)
+- API calls go directly from the background worker (no intermediary server)
+- No data is ever sent to first-party servers
 
-## Configuración
+## Settings
 
-| Setting | Descripción |
+| Setting | Description |
 |---|---|
-| Provider | Anthropic o OpenAI |
-| API Key | Tu key personal |
-| Model | Modelo a usar |
-| Custom Prompts | Prompts personalizados por acción |
+| Provider | Anthropic or OpenAI |
+| API Key | Your personal key |
+| Model | Model to use |
+| Custom Prompts | Custom prompt per action |
 
 ### Custom Prompts
-Usá `{{text}}` para insertar el texto seleccionado. La respuesta debe ser un JSON array de strings.
+Use `{{text}}` to insert the selected text. The response must be a JSON array of strings.
 
-Ejemplo:
+Example:
 ```
 Improve this email text to sound more professional. Return ONLY a JSON array with 3 options. Text: "{{text}}"
 ```
 
-## Atajos de teclado
+## Keyboard shortcuts
 
-| Atajo | Acción |
+| Shortcut | Action |
 |---|---|
-| `Cmd/Ctrl + Shift + A` | Mejorar texto seleccionado |
-| `Esc` | Cerrar overlay |
+| `Cmd/Ctrl + Shift + U` | Improve selected text (remappable at `chrome://extensions/shortcuts`) |
+| `Esc` | Close overlay |
 
-## Próximos features (roadmap)
+## Roadmap
 
-- [ ] Inline suggestions mientras escribís (tipo Copilot)
-- [ ] Soporte Cursor API
-- [ ] Historial de correcciones
-- [ ] Contador de tokens usados
-- [ ] Soporte Firefox
+- [ ] Inline suggestions while typing (Copilot-style)
+- [ ] Cursor API support
+- [ ] Correction history
+- [ ] Token usage counter
+- [ ] Firefox support

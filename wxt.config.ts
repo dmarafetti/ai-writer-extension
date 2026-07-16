@@ -5,12 +5,10 @@ export default defineConfig({
   modules: ['@wxt-dev/module-react'],
   manifest: {
     name: 'AI Writer Assistant',
-    description: 'AI-powered writing assistant with context menu support',
+    description: 'Fix grammar, rewrite, translate and find synonyms on any site with Claude or GPT. Select text, right-click, done.',
     permissions: [
       'contextMenus',
-      'storage',
-      'activeTab',
-      'scripting'
+      'storage'
     ],
     host_permissions: [
       'https://api.anthropic.com/*',

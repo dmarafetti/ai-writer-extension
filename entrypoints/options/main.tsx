@@ -128,21 +128,16 @@ export default function Options() {
     setTesting(true);
     setTestResult(null);
     try {
-      const response = await new Promise<any>((resolve) => {
-        chrome.runtime.sendMessage(
-          {
-            type: 'AI_WRITER_PROCESS',
-            text: 'Hello world',
-            action: 'fix_grammar',
-            // Test what's currently in the form, not what was last saved.
-            settingsOverride: {
-              provider: settings.provider,
-              apiKey: settings.apiKey,
-              model: settings.model,
-            },
-          },
-          resolve
-        );
+      const response = await chrome.runtime.sendMessage({
+        type: 'AI_WRITER_PROCESS',
+        text: 'Hello world',
+        action: 'fix_grammar',
+        // Test what's currently in the form, not what was last saved.
+        settingsOverride: {
+          provider: settings.provider,
+          apiKey: settings.apiKey,
+          model: settings.model,
+        },
       });
       if (response?.success) {
         setTestResult({ ok: true, msg: `✓ Connection successful. Response: "${response.suggestions[0]}"` });
