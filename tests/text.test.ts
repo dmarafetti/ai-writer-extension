@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isSingleWord, escapeHtml, escapeAttr, clampPosition } from '../lib/text';
+import { isSingleWord, clampPosition } from '../lib/text';
 
 describe('isSingleWord', () => {
   it('returns true for one word', () => {
@@ -16,30 +16,6 @@ describe('isSingleWord', () => {
 
   it('handles multiple spaces between words', () => {
     expect(isSingleWord('hola   che')).toBe(false);
-  });
-});
-
-describe('escapeHtml', () => {
-  it('escapes &, <, > and "', () => {
-    expect(escapeHtml('<a href="x">&</a>')).toBe('&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;');
-  });
-
-  it('escapes & before other entities (no double escaping)', () => {
-    expect(escapeHtml('&lt;')).toBe('&amp;lt;');
-  });
-
-  it('leaves plain text untouched', () => {
-    expect(escapeHtml('hola che')).toBe('hola che');
-  });
-});
-
-describe('escapeAttr', () => {
-  it('escapes ampersands so entities survive a round-trip', () => {
-    expect(escapeAttr('AT&T & &copy;')).toBe('AT&amp;T &amp; &amp;copy;');
-  });
-
-  it('escapes double and single quotes', () => {
-    expect(escapeAttr(`he said "hi" y 'chau'`)).toBe('he said &quot;hi&quot; y &#39;chau&#39;');
   });
 });
 

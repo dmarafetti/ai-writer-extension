@@ -35,6 +35,11 @@ export default defineContentScript({
      * Bounding rect of the last visible selection, used to anchor the overlay.
      */
     let lastSelectionRect: DOMRect | null = null;
+    /**
+     * Selection range captured when the overlay opened; replacement fallback for
+     * sites that collapse the selection despite the overlay's preventDefault.
+     */
+    let savedRange: Range | null = null;
 
     /**
      * Debounce timer for selection-change notifications to the background worker.
@@ -72,7 +77,7 @@ export default defineContentScript({
       if (message.type === 'AI_WRITER_LOADING') {
         showOverlay('loading', message.selectedText);
       } else if (message.type === 'AI_WRITER_RESULT') {
-        showOverlay('results', message.selectedText, message.suggestions, message.action);
+        showOverlay('results', message.selectedText, message.suggestions, message.action, '', message.actionLabel);
       } else if (message.type === 'AI_WRITER_ERROR') {
         showOverlay('error', '', [], '', message.error);
       } else if (message.type === 'AI_WRITER_TRIGGER_IMPROVE') {
@@ -92,6 +97,12 @@ export default defineContentScript({
       chrome.runtime.sendMessage(
         { type: 'AI_WRITER_PROCESS', text, action: 'improve' },
         (response) => {
+          // Reading lastError also prevents Chrome's "Unchecked runtime.lastError"
+          // console noise when the worker is gone (extension reloaded/updated).
+          if (chrome.runtime.lastError) {
+            showOverlay('error', '', [], '', chrome.runtime.lastError.message || 'The extension was reloaded. Refresh the page and try again.');
+            return;
+          }
           if (response?.success) {
             showOverlay('results', text, response.suggestions, 'improve');
           } else {
@@ -132,9 +143,18 @@ export default defineContentScript({
       original: string,
       suggestions: string[] = [],
       action = '',
-      error = ''
+      error = '',
+      actionLabel = ''
     ) {
       removeOverlay();
+
+      // Snapshot the selection now: some sites steal focus and collapse it before
+      // the user clicks a suggestion, and replacing at a bare caret would duplicate
+      // text instead of substituting it.
+      const currentSelection = window.getSelection();
+      savedRange = currentSelection && currentSelection.rangeCount > 0 && !currentSelection.isCollapsed
+        ? currentSelection.getRangeAt(0).cloneRange()
+        : null;
 
       const position = getSelectionPosition();
 
@@ -190,8 +210,10 @@ export default defineContentScript({
           shorten: '✂️ Shorter version',
           formal: '👔 Formal tone',
           casual: '😊 Casual tone',
-          translate_main: '🌐 Translation',
-          translate_native: '🌐 Translation',
+          synonyms: '📖 Synonyms',
+          antonyms: '🔄 Antonyms',
+          // translate_main / translate_native come pre-labeled by the background
+          // (actionLabel), which knows the configured target language.
         };
 
         const suggestionItems = suggestions.map((s, i) => {
@@ -237,7 +259,7 @@ export default defineContentScript({
             el(
               'span',
               'font-size: 11px; color: #7c6bff; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;',
-              actionLabels[action] || '✨ Suggestions'
+              actionLabel || actionLabels[action] || '✨ Suggestions'
             ),
             closeBtn,
           ]),
@@ -270,7 +292,8 @@ export default defineContentScript({
         );
       }
 
-      document.body.appendChild(overlay);
+      // Some documents (rare frames) have no body at document_idle.
+      (document.body ?? document.documentElement).appendChild(overlay);
 
       // Close on outside click
       setTimeout(() => {
@@ -301,6 +324,7 @@ export default defineContentScript({
     function removeOverlay() {
       overlay?.remove();
       overlay = null;
+      savedRange = null;
       document.removeEventListener('mousedown', handleOutsideClick);
       document.removeEventListener('keydown', handleEscape);
     }
@@ -331,15 +355,21 @@ export default defineContentScript({
       }
 
       // contenteditable (Slack, Notion, Gmail, etc.)
-      if (selection && selection.rangeCount > 0) {
-        const range = selection.getRangeAt(0);
+      // Use the live selection if it still spans text; fall back to the range
+      // captured when the overlay opened. Never insert at a collapsed caret —
+      // that would add the suggestion next to the original instead of replacing it.
+      const range =
+        selection && selection.rangeCount > 0 && !selection.isCollapsed
+          ? selection.getRangeAt(0)
+          : savedRange;
+      if (range) {
         range.deleteContents();
         const textNode = document.createTextNode(newText);
         range.insertNode(textNode);
         range.setStartAfter(textNode);
         range.setEndAfter(textNode);
-        selection.removeAllRanges();
-        selection.addRange(range);
+        selection?.removeAllRanges();
+        selection?.addRange(range);
 
         // Trigger input events for React-based editors (Slack uses React)
         const editableEl = targetElement || document.activeElement;

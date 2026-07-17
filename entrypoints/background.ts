@@ -51,7 +51,26 @@ export default defineBackground(() => {
       chrome.contextMenus.create({ id: 'ai-translate-native', parentId: 'ai-writer-root', title: '🌐 Translate', contexts: ['selection'] });
       updateTranslateMenuTitles();
     });
+    migrateLegacyPromptKeys();
   });
+
+  /**
+   * One-shot migration: custom prompts saved before the language refactor used the
+   * translate_en / translate_es action ids. Carry them over to translate_main /
+   * translate_native (the pre-refactor pair was English main, Spanish native) so
+   * they aren't left as orphaned data against the 8KB sync quota.
+   */
+  async function migrateLegacyPromptKeys(): Promise<void> {
+    const { customPrompts } = await chrome.storage.sync.get('customPrompts') as {
+      customPrompts?: Record<string, string>;
+    };
+    if (!customPrompts) return;
+    const { translate_en, translate_es, ...migrated } = customPrompts;
+    if (translate_en === undefined && translate_es === undefined) return;
+    if (translate_en && !migrated.translate_main) migrated.translate_main = translate_en;
+    if (translate_es && !migrated.translate_native) migrated.translate_native = translate_es;
+    await chrome.storage.sync.set({ customPrompts: migrated });
+  }
 
   /**
    * Sets the translate menu titles to "Translate to {language}" based on the
@@ -135,6 +154,7 @@ export default defineBackground(() => {
         selectedText: text,
         suggestions: result,
         action,
+        actionLabel: await translationActionLabel(action),
       });
     } catch (error: any) {
       safeSend(tab.id, {
@@ -143,6 +163,22 @@ export default defineBackground(() => {
       });
     }
   });
+
+  /**
+   * Overlay header label for the translate actions, naming the configured target
+   * language ("🌐 Translation to Français"). Undefined for every other action —
+   * the content script has its own static labels for those.
+   */
+  async function translationActionLabel(action: string): Promise<string | undefined> {
+    if (action !== 'translate_main' && action !== 'translate_native') return undefined;
+    const { mainLanguage, nativeLanguage } = await chrome.storage.sync.get([
+      'mainLanguage', 'nativeLanguage',
+    ]) as { mainLanguage?: LanguageId; nativeLanguage?: LanguageId };
+    const target = action === 'translate_main'
+      ? (mainLanguage || DEFAULT_MAIN_LANGUAGE)
+      : (nativeLanguage || DEFAULT_NATIVE_LANGUAGE);
+    return `🌐 Translation to ${languageLabel(target)}`;
+  }
 
   // ── Message Handler (from content/popup) ───────────────────────────────────
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -234,9 +270,10 @@ export default defineBackground(() => {
         messages: [{ role: 'user', content: prompt }],
       }),
     });
-    const data = await res.json();
+    // Gateways can answer 5xx with HTML — don't let res.json() mask the status.
+    const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.error?.message || `Anthropic API error (${res.status})`);
-    return data.content?.[0]?.text || '';
+    return data?.content?.[0]?.text || '';
   }
 
   /**
@@ -256,9 +293,10 @@ export default defineBackground(() => {
         ...(/^(gpt-5|o\d)/.test(model) ? { reasoning_effort: 'medium' } : {}),
       }),
     });
-    const data = await res.json();
+    // Gateways can answer 5xx with HTML — don't let res.json() mask the status.
+    const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.error?.message || `OpenAI API error (${res.status})`);
-    return data.choices?.[0]?.message?.content || '';
+    return data?.choices?.[0]?.message?.content || '';
   }
 
 });

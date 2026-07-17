@@ -27,6 +27,21 @@ describe('parseSuggestions', () => {
     expect(parseSuggestions('[1, "two"]')).toEqual(['1', 'two']);
   });
 
+  it('recovers the array when trailing prose contains brackets', () => {
+    expect(parseSuggestions('["one", "two"]\n\nAs seen in [1], these are the best options.'))
+      .toEqual(['one', 'two']);
+  });
+
+  it('recovers the array when leading prose contains brackets', () => {
+    expect(parseSuggestions('Per the style guide [see: rules]: ["one", "two"]'))
+      .toEqual(['one', 'two']);
+  });
+
+  it('handles escaped quotes inside suggestions', () => {
+    expect(parseSuggestions('["she said \\"hi\\" [sic]", "b"]'))
+      .toEqual(['she said "hi" [sic]', 'b']);
+  });
+
   it('falls back to plain text when the reply is not JSON', () => {
     expect(parseSuggestions('Just a plain answer')).toEqual(['Just a plain answer']);
   });

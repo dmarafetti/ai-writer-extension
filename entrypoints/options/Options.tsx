@@ -89,6 +89,12 @@ const BASE_ACTIONS = [
 ];
 
 /**
+ * The extension shortcut defaults to Command+Shift+U on Mac and Ctrl+Shift+U
+ * elsewhere (see wxt.config.ts) — show the right modifier for this platform.
+ */
+const IS_MAC = /Mac/i.test(navigator.platform);
+
+/**
  * Drops customPrompts entries whose text equals the given defaults. Those are
  * fields the user focused but didn't actually customize; keeping them across a
  * language switch would silently pin the previous language's default prompt.
@@ -403,7 +409,7 @@ export default function Options() {
                         <div className="mb-2 flex items-center justify-between">
                           <span className="text-xs text-muted">Improve selected text</span>
                           <Kbd>
-                            <Kbd.Abbr keyValue="command" />
+                            <Kbd.Abbr keyValue={IS_MAC ? 'command' : 'ctrl'} />
                             <Kbd.Abbr keyValue="shift" />
                             <Kbd.Content>U</Kbd.Content>
                           </Kbd>

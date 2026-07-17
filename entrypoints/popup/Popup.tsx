@@ -3,6 +3,12 @@ import { Button, Card, Description, Kbd, Spinner } from '@heroui/react';
 import { Gear } from '@gravity-ui/icons';
 
 /**
+ * The extension shortcut defaults to Command+Shift+U on Mac and Ctrl+Shift+U
+ * elsewhere (see wxt.config.ts) — show the right modifier for this platform.
+ */
+const IS_MAC = /Mac/i.test(navigator.platform);
+
+/**
  * Root component of the toolbar popup. Shows a status dot with the configured provider
  * and model (green when an API key is saved, red otherwise), a short "how to use" guide,
  * and a button that opens the options page — highlighted when no API key is set yet.
@@ -80,7 +86,7 @@ export default function Popup() {
                   <>
                     Or press{' '}
                     <Kbd className="h-4 rounded-sm px-1">
-                      <Kbd.Abbr keyValue="command" />
+                      <Kbd.Abbr keyValue={IS_MAC ? 'command' : 'ctrl'} />
                       <Kbd.Abbr keyValue="shift" />
                       <Kbd.Content>U</Kbd.Content>
                     </Kbd>{' '}

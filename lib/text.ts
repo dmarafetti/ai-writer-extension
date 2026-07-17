@@ -6,23 +6,6 @@ export function isSingleWord(text: string): boolean {
 }
 
 /**
- * Escapes text for safe interpolation into HTML markup.
- */
-export function escapeHtml(str: string): string {
-  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
-/**
- * Escapes text for safe use inside an HTML attribute value.
- */
-export function escapeAttr(str: string): string {
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-/**
  * Keeps an overlay position inside the given viewport, leaving room for the panel
  * (400px wide, ~320px tall) and a 10px margin.
  */
