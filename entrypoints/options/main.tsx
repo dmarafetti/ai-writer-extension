@@ -3,6 +3,10 @@ import { createRoot } from 'react-dom/client';
 import {
   Alert,
   Button,
+  Card,
+  Description,
+  Fieldset,
+  Form,
   Input,
   Kbd,
   Label,
@@ -105,7 +109,8 @@ export default function Options() {
   /**
    * Persists settings to chrome.storage.sync, dropping prompts equal to the defaults.
    */
-  const handleSave = useCallback(() => {
+  const handleSave = useCallback((e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
     setSaveError(null);
     // Only persist prompts that actually differ from the defaults, so
     // future default updates still reach users who didn't customize.
@@ -164,7 +169,7 @@ export default function Options() {
     } finally {
       setTesting(false);
     }
-  }, []);
+  }, [settings]);
 
   /**
    * Model list for the currently selected provider.
@@ -178,251 +183,241 @@ export default function Options() {
           <Tabs.ListContainer className="mb-7">
             <Tabs.List aria-label="Settings sections">
               <Tabs.Tab id="general">
-                ⚙️ General
+                General
                 <Tabs.Indicator />
               </Tabs.Tab>
               <Tabs.Tab id="prompts">
-                📝 Prompts
+                Prompts
                 <Tabs.Indicator />
               </Tabs.Tab>
             </Tabs.List>
           </Tabs.ListContainer>
 
           <Tabs.Panel id="general">
-            <div className="flex flex-col gap-5">
-              {/* Provider */}
-              <Section title="AI provider">
-                <RadioGroup
-                  aria-label="AI provider"
-                  orientation="horizontal"
-                  value={settings.provider}
-                  onChange={(value) => {
-                    const p = value as Provider;
-                    setSettings((s) => ({
-                      ...s,
-                      provider: p,
-                      model: p === 'anthropic' ? 'claude-sonnet-4-20250514' : 'gpt-5.6-sol',
-                      apiKey: '',
-                    }));
-                  }}
-                  className="w-full"
-                >
-                  <div className="flex w-full gap-2.5">
-                    {(['anthropic', 'openai'] as Provider[]).map((p) => (
-                      <ProviderCard key={p} provider={p} selected={settings.provider === p} />
-                    ))}
-                  </div>
-                </RadioGroup>
-              </Section>
+            <Card className="w-full">
+              <Card.Header>
+                <Card.Title>General</Card.Title>
+                <Card.Description>
+                  Choose your AI provider, add your API key and pick a model.
+                </Card.Description>
+              </Card.Header>
+              <Form aria-label="General settings" onSubmit={handleSave}>
+                <Card.Content className="flex flex-col gap-5">
+                  {/* Provider */}
+                  <Fieldset>
+                    <Fieldset.Legend>AI provider</Fieldset.Legend>
+                    <Fieldset.Group>
+                      <RadioGroup
+                        aria-label="AI provider"
+                        orientation="horizontal"
+                        value={settings.provider}
+                        onChange={(value) => {
+                          const p = value as Provider;
+                          setSettings((s) => ({
+                            ...s,
+                            provider: p,
+                            model: p === 'anthropic' ? 'claude-sonnet-4-20250514' : 'gpt-5.6-sol',
+                            apiKey: '',
+                          }));
+                        }}
+                        className="w-full"
+                      >
+                        <Radio value="anthropic">
+                          <Radio.Content>
+                            <Radio.Control>
+                              <Radio.Indicator />
+                            </Radio.Control>
+                            Anthropic
+                          </Radio.Content>
+                          <Description>Claude models</Description>
+                        </Radio>
+                        <Radio value="openai">
+                          <Radio.Content>
+                            <Radio.Control>
+                              <Radio.Indicator />
+                            </Radio.Control>
+                            OpenAI
+                          </Radio.Content>
+                          <Description>GPT models</Description>
+                        </Radio>
+                      </RadioGroup>
+                    </Fieldset.Group>
+                  </Fieldset>
 
-              {/* API Key */}
-              <Section title="API Key">
-                <div className="relative">
-                  <TextField
-                    aria-label="API Key"
-                    type={showKey ? 'text' : 'password'}
-                    value={settings.apiKey}
-                    onChange={(apiKey) => setSettings((s) => ({ ...s, apiKey }))}
-                    fullWidth
-                  >
-                    <Input
-                      placeholder={settings.provider === 'anthropic' ? 'sk-ant-...' : 'sk-...'}
-                      className="pr-10 font-mono text-[13px]"
-                    />
-                  </TextField>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    isIconOnly
-                    aria-label={showKey ? 'Hide API key' : 'Show API key'}
-                    onPress={() => setShowKey(!showKey)}
-                    className="absolute right-1 top-1/2 -translate-y-1/2"
-                  >
-                    {showKey ? '🙈' : '👁'}
+                  {/* API Key + Model */}
+                  <Fieldset>
+                    <Fieldset.Legend>Connection</Fieldset.Legend>
+                    <Fieldset.Group>
+                      <div className="relative">
+                        <TextField
+                          type={showKey ? 'text' : 'password'}
+                          value={settings.apiKey}
+                          onChange={(apiKey) => setSettings((s) => ({ ...s, apiKey }))}
+                          fullWidth
+                        >
+                          <Label>API Key</Label>
+                          <Input
+                            placeholder={settings.provider === 'anthropic' ? 'sk-ant-...' : 'sk-...'}
+                            className="pr-10 font-mono text-[13px]"
+                          />
+                          <Description>
+                            {settings.provider === 'anthropic'
+                              ? '→ console.anthropic.com'
+                              : '→ platform.openai.com/api-keys'}
+                          </Description>
+                        </TextField>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          isIconOnly
+                          aria-label={showKey ? 'Hide API key' : 'Show API key'}
+                          onPress={() => setShowKey(!showKey)}
+                          className="absolute right-1 top-7"
+                        >
+                          {showKey ? '🙈' : '👁'}
+                        </Button>
+                      </div>
+
+                      <Select
+                        fullWidth
+                        value={settings.model}
+                        onChange={(value) => {
+                          if (typeof value === 'string') {
+                            setSettings((s) => ({ ...s, model: value }));
+                          }
+                        }}
+                      >
+                        <Label>Model</Label>
+                        <Select.Trigger>
+                          <Select.Value />
+                          <Select.Indicator />
+                        </Select.Trigger>
+                        <Select.Popover>
+                          <ListBox>
+                            {models.map((m) => (
+                              <ListBox.Item key={m.value} id={m.value} textValue={m.label}>
+                                {m.label}
+                                <ListBox.ItemIndicator />
+                              </ListBox.Item>
+                            ))}
+                          </ListBox>
+                        </Select.Popover>
+                      </Select>
+                    </Fieldset.Group>
+                    <Fieldset.Actions>
+                      <Button
+                        variant="secondary"
+                        onPress={handleTest}
+                        isDisabled={testing || !settings.apiKey}
+                        isPending={testing}
+                      >
+                        {({ isPending }) => (
+                          <>
+                            {isPending && <Spinner color="current" size="sm" />}
+                            {isPending ? 'Testing...' : '🔌 Test connection'}
+                          </>
+                        )}
+                      </Button>
+                    </Fieldset.Actions>
+                    {testResult && (
+                      <Alert status={testResult.ok ? 'success' : 'danger'} className="mt-2.5">
+                        <Alert.Indicator />
+                        <Alert.Content>
+                          <Alert.Description>{testResult.msg}</Alert.Description>
+                        </Alert.Content>
+                      </Alert>
+                    )}
+                  </Fieldset>
+
+                  {/* Shortcut info */}
+                  <Fieldset>
+                    <Fieldset.Legend>Keyboard shortcuts</Fieldset.Legend>
+                    <Fieldset.Group>
+                      <div className="rounded-lg border border-edge bg-surface px-3.5 py-3">
+                        <div className="mb-2 flex items-center justify-between">
+                          <span className="text-xs text-muted">Improve selected text</span>
+                          <Kbd>
+                            <Kbd.Abbr keyValue="command" />
+                            <Kbd.Abbr keyValue="shift" />
+                            <Kbd.Content>U</Kbd.Content>
+                          </Kbd>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs text-muted">Actions menu</span>
+                          <div className="flex items-center gap-1">
+                            <Kbd>
+                              <Kbd.Content>Right click</Kbd.Content>
+                            </Kbd>
+                            <Kbd>
+                              <Kbd.Content>→ AI Writing Assistant</Kbd.Content>
+                            </Kbd>
+                          </div>
+                        </div>
+                      </div>
+                    </Fieldset.Group>
+                  </Fieldset>
+                </Card.Content>
+                <Card.Footer className="mt-4 flex items-center gap-2.5">
+                  <Button variant="primary" type="submit">
+                    {saved ? '✓ Saved' : 'Save changes'}
                   </Button>
-                </div>
-                <div className="mt-1.5 text-[11px] text-muted">
-                  {settings.provider === 'anthropic'
-                    ? '→ console.anthropic.com'
-                    : '→ platform.openai.com/api-keys'}
-                </div>
-              </Section>
-
-              {/* Model */}
-              <Section title="Model">
-                <Select
-                  aria-label="Model"
-                  fullWidth
-                  value={settings.model}
-                  onChange={(value) => {
-                    if (typeof value === 'string') {
-                      setSettings((s) => ({ ...s, model: value }));
-                    }
-                  }}
-                >
-                  <Select.Trigger>
-                    <Select.Value />
-                    <Select.Indicator />
-                  </Select.Trigger>
-                  <Select.Popover>
-                    <ListBox>
-                      {models.map((m) => (
-                        <ListBox.Item key={m.value} id={m.value} textValue={m.label}>
-                          {m.label}
-                          <ListBox.ItemIndicator />
-                        </ListBox.Item>
-                      ))}
-                    </ListBox>
-                  </Select.Popover>
-                </Select>
-              </Section>
-
-              {/* Shortcut info */}
-              <Section title="Keyboard shortcuts">
-                <div className="rounded-lg border border-edge bg-surface px-3.5 py-3">
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="text-xs text-muted">Improve selected text</span>
-                    <Kbd>
-                      <Kbd.Abbr keyValue="command" />
-                      <Kbd.Abbr keyValue="shift" />
-                      <Kbd.Content>U</Kbd.Content>
-                    </Kbd>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-muted">Actions menu</span>
-                    <div className="flex items-center gap-1">
-                      <Kbd>
-                        <Kbd.Content>Right click</Kbd.Content>
-                      </Kbd>
-                      <Kbd>
-                        <Kbd.Content>→ AI Writing Assistant</Kbd.Content>
-                      </Kbd>
-                    </div>
-                  </div>
-                </div>
-              </Section>
-
-              {/* Test connection */}
-              <Section title="Test connection">
-                <Button
-                  variant="secondary"
-                  onPress={handleTest}
-                  isDisabled={testing || !settings.apiKey}
-                  isPending={testing}
-                >
-                  {({ isPending }) => (
-                    <>
-                      {isPending && <Spinner color="current" size="sm" />}
-                      {isPending ? 'Testing...' : '🔌 Test connection'}
-                    </>
-                  )}
-                </Button>
-                {testResult && (
-                  <Alert status={testResult.ok ? 'success' : 'danger'} className="mt-2.5">
-                    <Alert.Indicator />
-                    <Alert.Content>
-                      <Alert.Description>{testResult.msg}</Alert.Description>
-                    </Alert.Content>
-                  </Alert>
-                )}
-              </Section>
-            </div>
+                  {saveError && <span className="text-xs text-danger">⚠️ {saveError}</span>}
+                </Card.Footer>
+              </Form>
+            </Card>
           </Tabs.Panel>
 
           <Tabs.Panel id="prompts">
-            <div className="mb-4 text-xs leading-relaxed text-muted">
-              Customize the prompts for each action. Use{' '}
-              <code className="rounded border border-edge-strong bg-surface px-1 py-px text-accent-soft">
-                {'{{text}}'}
-              </code>{' '}
-              to insert the selected text.
-              <br />
-              Defaults are shown below — edit a prompt to customize it; clearing a field restores the default.
-            </div>
-            <div className="flex flex-col gap-3.5">
-              {ACTIONS.map((action) => (
-                <TextField
-                  key={action.id}
-                  fullWidth
-                  value={settings.customPrompts[action.id] ?? DEFAULT_PROMPTS[action.id]}
-                  onChange={(prompt) => setSettings((s) => ({
-                    ...s,
-                    customPrompts: { ...s.customPrompts, [action.id]: prompt },
-                  }))}
-                >
-                  <Label>{action.label}</Label>
-                  <TextArea
-                    rows={3}
-                    placeholder="Add custom prompt"
-                    className="min-h-[72px] font-mono text-[13px] leading-normal"
-                    style={{ resize: 'vertical' }}
-                  />
-                </TextField>
-              ))}
-            </div>
+            <Card className="w-full">
+              <Card.Header>
+                <Card.Title>Prompts</Card.Title>
+                <Card.Description>
+                  Customize the prompts for each action. Use <code>{'{{text}}'}</code> to insert
+                  the selected text. Defaults are shown below — edit a prompt to customize it;
+                  clearing a field restores the default.
+                </Card.Description>
+              </Card.Header>
+              <Form aria-label="Prompt settings" onSubmit={handleSave}>
+                <Card.Content>
+                  <Fieldset>
+                    <Fieldset.Legend>Custom prompts</Fieldset.Legend>
+                    <Fieldset.Group>
+                      {ACTIONS.map((action) => (
+                        <TextField
+                          key={action.id}
+                          fullWidth
+                          value={settings.customPrompts[action.id] ?? DEFAULT_PROMPTS[action.id]}
+                          onChange={(prompt) => setSettings((s) => ({
+                            ...s,
+                            customPrompts: { ...s.customPrompts, [action.id]: prompt },
+                          }))}
+                        >
+                          <Label>{action.label}</Label>
+                          <TextArea
+                            rows={10}
+                            placeholder="Add custom prompt"
+                            className="resize-none font-mono text-[13px] leading-normal"
+                          />
+                          <Description>
+                            Characters: {(settings.customPrompts[action.id] ?? DEFAULT_PROMPTS[action.id]).length}
+                          </Description>
+                        </TextField>
+                      ))}
+                    </Fieldset.Group>
+                  </Fieldset>
+                </Card.Content>
+                <Card.Footer className="mt-4 flex items-center gap-2.5">
+                  <Button variant="primary" type="submit">
+                    {saved ? '✓ Saved' : 'Save changes'}
+                  </Button>
+                  {saveError && <span className="text-xs text-danger">⚠️ {saveError}</span>}
+                </Card.Footer>
+              </Form>
+            </Card>
           </Tabs.Panel>
         </Tabs>
-
-        {/* Save button */}
-        <div className="mt-7 flex items-center gap-2.5">
-          <Button variant="primary" onPress={handleSave}>
-            {saved ? '✓ Saved' : 'Save changes'}
-          </Button>
-          {saveError && <span className="text-xs text-danger">⚠️ {saveError}</span>}
-        </div>
       </div>
     </div>
-  );
-}
-
-// ── Sub-components ────────────────────────────────────────────────────────────
-/**
- * Layout wrapper that renders an uppercase section title above its children. Used to
- * group each block of related settings in the General tab.
- *
- * @param title    Uppercase label shown above the content.
- * @param children Controls that belong to the section.
- */
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <div className="mb-2.5 text-[11px] uppercase tracking-wider text-muted">
-        {title}
-      </div>
-      {children}
-    </div>
-  );
-}
-
-/**
- * Radio styled as a clickable card showing a provider's logo mark, name and model family.
- * Highlights with a blue border when selected; selecting it switches the provider and
- * resets model/key (handled by the parent RadioGroup's onChange).
- *
- * @param provider Which provider the card represents ('anthropic' | 'openai').
- * @param selected Whether this provider is the currently chosen one.
- */
-function ProviderCard({ provider, selected }: { provider: Provider; selected: boolean }) {
-  const info = {
-    anthropic: { emoji: '◆', name: 'Anthropic', sub: 'Claude models' },
-    openai: { emoji: '○', name: 'OpenAI', sub: 'GPT models' },
-  }[provider];
-
-  return (
-    <Radio
-      value={provider}
-      className={`flex-1 cursor-pointer rounded-[10px] border p-4 transition-all ${
-        selected
-          ? 'border-accent-deep bg-surface shadow-[0_0_0_1px_rgba(31,111,235,0.4)]'
-          : 'border-edge-strong bg-canvas'
-      }`}
-    >
-      <Radio.Content className="block text-left">
-        <div className={`mb-1.5 text-xl ${selected ? 'text-accent' : 'text-muted'}`}>{info.emoji}</div>
-        <div className={`text-[13px] font-semibold ${selected ? 'text-fg' : 'text-muted'}`}>{info.name}</div>
-        <div className="mt-0.5 text-[11px] text-muted">{info.sub}</div>
-      </Radio.Content>
-    </Radio>
   );
 }
 

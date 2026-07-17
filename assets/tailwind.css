@@ -27,23 +27,27 @@
 @import '@heroui/styles/components/radio-group.css' layer(components);
 @import '@heroui/styles/components/radio.css' layer(components);
 @import '@heroui/styles/components/spinner.css' layer(components);
+@import '@heroui/styles/components/card.css' layer(components);
+@import '@heroui/styles/components/fieldset.css' layer(components);
+@import '@heroui/styles/components/description.css' layer(components);
+@import '@heroui/styles/components/field-error.css' layer(components);
 
-/* GitHub-dark palette used across the extension pages. */
+/* GitHub-light palette used across the extension pages. */
 @theme {
-  --color-canvas: #0d1117;
-  --color-surface: #161b22;
-  --color-raised: #21262d;
-  --color-edge: #21262d;
-  --color-edge-strong: #30363d;
-  --color-fg: #c9d1d9;
-  --color-muted: #8b949e;
-  --color-faint: #484f58;
-  --color-accent: #58a6ff;
-  --color-accent-deep: #1f6feb;
-  --color-accent-soft: #79c0ff;
-  --color-success: #3fb950;
-  --color-success-deep: #238636;
-  --color-danger: #f85149;
+  --color-canvas: #ffffff;
+  --color-surface: #f6f8fa;
+  --color-raised: #eaeef2;
+  --color-edge: #d8dee4;
+  --color-edge-strong: #d0d7de;
+  --color-fg: #1f2328;
+  --color-muted: #656d76;
+  --color-faint: #8c959f;
+  --color-accent: #0969da;
+  --color-accent-deep: #0550ae;
+  --color-accent-soft: #218bff;
+  --color-success: #1a7f37;
+  --color-success-deep: #1f883d;
+  --color-danger: #cf222e;
 }
 
 @layer base {
@@ -52,6 +56,6 @@
     margin: 0;
     padding: 0;
     background: var(--color-canvas);
-    color-scheme: dark;
+    color-scheme: light;
   }
 }
