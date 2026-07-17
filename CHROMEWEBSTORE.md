@@ -14,7 +14,7 @@ Fix grammar, rewrite, translate and find synonyms on any site with Claude or GPT
 See `STORE_LISTING.md` (detailed description section) — kept there as the single copy source.
 
 **Category**
-Productivity
+Productivity → Communication
 
 **Single Purpose**
 Rewrites, corrects and translates text the user selects on a web page, replacing it in place with the chosen suggestion.
@@ -27,17 +27,18 @@ English
 | Asset | Dimensions | Status | Filename |
 |-------|-----------|--------|----------|
 | Store Icon [REQUIRED] | 128×128 PNG | ✅ Ready | `public/icon-128.png` |
-| Screenshot 1 [REQUIRED] | 1280×800 or 640×400 | ⬜ Not created | |
-| Screenshot 2 [RECOMMENDED] | 1280×800 or 640×400 | ⬜ Not created | |
-| Screenshot 3 [RECOMMENDED] | 1280×800 or 640×400 | ⬜ Not created | |
+| Screenshot 1 [REQUIRED] | 1280×800 (24-bit PNG, no alpha) | ✅ Ready | `store-assets/screenshot-1-1280x800.png` |
+| Screenshot 2 [RECOMMENDED] | 1280×800 (24-bit PNG, no alpha) | ✅ Ready | `store-assets/screenshot-2-1280x800.png` |
+| Screenshot 3 [RECOMMENDED] | 1280×800 (24-bit PNG, no alpha) | ✅ Ready | `store-assets/screenshot-3-1280x800.png` |
 | Small Promo Tile [RECOMMENDED] | 440×280 | ⬜ Not created | |
 
 ### Screenshot Notes
-1. Overlay with suggestions next to selected text in Gmail (shows the core flow).
-2. Right-click context menu with the AI Writing Assistant actions over a selection
-   (shows the "Translate to {language}" items following the configured languages).
-3. Options page: provider/API key/model configuration.
-4. Language tab: assistance/native language dropdowns and a custom prompt being edited.
+1. Options page, General tab: provider/API key/model configuration (light frame).
+2. Options page, Language tab: assistance/native language dropdowns and a custom
+   prompt being edited (light frame).
+3. Suggestions overlay over a selection in a chat editor, dark frame with brand glow.
+   Nice-to-have for later: a shot of the right-click context menu showing the
+   "Translate to {language}" items following the configured languages.
 
 ## Permissions Justification
 
