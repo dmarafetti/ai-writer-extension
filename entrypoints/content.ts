@@ -190,8 +190,8 @@ export default defineContentScript({
           shorten: '✂️ Shorter version',
           formal: '👔 Formal tone',
           casual: '😊 Casual tone',
-          translate_en: '🌐 English translation',
-          translate_es: '🌐 Spanish translation',
+          translate_main: '🌐 Translation',
+          translate_native: '🌐 Translation',
         };
 
         const suggestionItems = suggestions.map((s, i) => {

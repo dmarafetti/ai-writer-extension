@@ -1,5 +1,11 @@
 import { defineBackground } from 'wxt/sandbox';
-import { DEFAULT_PROMPTS } from '../lib/prompts';
+import {
+  getDefaultPrompts,
+  languageLabel,
+  DEFAULT_MAIN_LANGUAGE,
+  DEFAULT_NATIVE_LANGUAGE,
+  type LanguageId,
+} from '../lib/prompts';
 import { parseSuggestions } from '../lib/parse';
 import { contextMenuVisibility } from '../lib/menus';
 
@@ -40,10 +46,38 @@ export default defineBackground(() => {
       chrome.contextMenus.create({ id: 'ai-synonyms',     parentId: 'ai-writer-root', title: '📖 Synonyms',          contexts: ['selection'] });
       chrome.contextMenus.create({ id: 'ai-antonyms',     parentId: 'ai-writer-root', title: '🔄 Antonyms',          contexts: ['selection'] });
 
-      // Shared
-      chrome.contextMenus.create({ id: 'ai-translate-en', parentId: 'ai-writer-root', title: '🌐 Translate to English',  contexts: ['selection'] });
-      chrome.contextMenus.create({ id: 'ai-translate-es', parentId: 'ai-writer-root', title: '🌐 Translate to Spanish', contexts: ['selection'] });
+      // Shared — titles depend on the configured language pair
+      chrome.contextMenus.create({ id: 'ai-translate-main',   parentId: 'ai-writer-root', title: '🌐 Translate', contexts: ['selection'] });
+      chrome.contextMenus.create({ id: 'ai-translate-native', parentId: 'ai-writer-root', title: '🌐 Translate', contexts: ['selection'] });
+      updateTranslateMenuTitles();
     });
+  });
+
+  /**
+   * Sets the translate menu titles to "Translate to {language}" based on the
+   * main/native languages saved in the options page.
+   */
+  async function updateTranslateMenuTitles(): Promise<void> {
+    const { mainLanguage, nativeLanguage } = await chrome.storage.sync.get([
+      'mainLanguage', 'nativeLanguage',
+    ]) as { mainLanguage?: LanguageId; nativeLanguage?: LanguageId };
+    const main = mainLanguage || DEFAULT_MAIN_LANGUAGE;
+    const native = nativeLanguage || DEFAULT_NATIVE_LANGUAGE;
+    try {
+      await Promise.all([
+        chrome.contextMenus.update('ai-translate-main',   { title: `🌐 Translate to ${languageLabel(main)}` }),
+        chrome.contextMenus.update('ai-translate-native', { title: `🌐 Translate to ${languageLabel(native)}` }),
+      ]);
+    } catch {
+      // Menus may not exist yet (first run before onInstalled); safe to ignore.
+    }
+  }
+
+  // Keep the translate menu titles in sync with the language settings.
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'sync' && (changes.mainLanguage || changes.nativeLanguage)) {
+      updateTranslateMenuTitles();
+    }
   });
 
   // ── Show/hide items based on selection type ─────────────────────────────────
@@ -82,8 +116,8 @@ export default defineBackground(() => {
       'ai-casual':       'casual',
       'ai-synonyms':     'synonyms',
       'ai-antonyms':     'antonyms',
-      'ai-translate-en': 'translate_en',
-      'ai-translate-es': 'translate_es',
+      'ai-translate-main':   'translate_main',
+      'ai-translate-native': 'translate_native',
     };
 
     const action = actionMap[menuId];
@@ -139,6 +173,8 @@ export default defineBackground(() => {
     apiKey?: string;
     model?: string;
     customPrompts?: Record<string, string>;
+    mainLanguage?: LanguageId;
+    nativeLanguage?: LanguageId;
   }
 
   /**
@@ -151,7 +187,7 @@ export default defineBackground(() => {
     settingsOverride?: StoredSettings
   ): Promise<string[]> {
     const stored: StoredSettings = await chrome.storage.sync.get([
-      'provider', 'apiKey', 'model', 'customPrompts',
+      'provider', 'apiKey', 'model', 'customPrompts', 'mainLanguage', 'nativeLanguage',
     ]);
     const { apiKey: localKey } = (await chrome.storage.local.get('apiKey')) as { apiKey?: string };
     // The API key lives in storage.local (not synced); fall back to sync for
@@ -167,7 +203,8 @@ export default defineBackground(() => {
       throw new Error('Missing API key. Set it in the extension options.');
     }
 
-    const template = settings.customPrompts?.[action]?.trim() || DEFAULT_PROMPTS[action];
+    const defaults = getDefaultPrompts(settings.mainLanguage, settings.nativeLanguage);
+    const template = settings.customPrompts?.[action]?.trim() || defaults[action];
     if (!template) throw new Error(`Unknown action: ${action}`);
     const prompt = template.replaceAll('{{text}}', text);
 
