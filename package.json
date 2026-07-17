@@ -1,6 +1,6 @@
 {
   "name": "ai-writer-extension",
-  "version": "0.38.0",
+  "version": "0.39.0",
   "description": "AI-powered writing assistant Chrome extension",
   "scripts": {
     "dev": "wxt",
@@ -12,6 +12,7 @@
     "zip": "wxt zip"
   },
   "dependencies": {
+    "@gravity-ui/icons": "^2.20.0",
     "@heroui/react": "^3.2.2",
     "@heroui/styles": "^3.2.2",
     "@wxt-dev/module-react": "^1.2.2",

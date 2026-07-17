@@ -86,8 +86,7 @@ export default defineContentScript({
      * by the extension keyboard shortcut via a message from the background worker.
      */
     function improveSelection() {
-      const selection = window.getSelection();
-      const text = selection?.toString().trim() || '';
+      const text = getSelectedText();
       if (text.length === 0) return;
       showOverlay('loading', text);
       chrome.runtime.sendMessage(
@@ -331,6 +330,25 @@ export default defineContentScript({
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────────
+    /**
+     * Returns the currently selected text. window.getSelection() is empty for
+     * selections inside <input>/<textarea> in Chrome, so fall back to the focused
+     * element's selectionStart/End range.
+     */
+    function getSelectedText(): string {
+      const text = window.getSelection()?.toString().trim() || '';
+      if (text.length > 0) return text;
+      const el = (document.activeElement ?? targetElement) as Element | null;
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+        const { selectionStart, selectionEnd, value } = el;
+        if (selectionStart !== null && selectionEnd !== null && selectionEnd > selectionStart) {
+          return value.slice(selectionStart, selectionEnd).trim();
+        }
+      }
+      return '';
+    }
+
+
     /**
      * Returns true for inputs, textareas and contenteditable elements.
      */
