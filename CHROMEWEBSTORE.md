@@ -30,7 +30,8 @@ English
 | Screenshot 1 [REQUIRED] | 1280×800 (24-bit PNG, no alpha) | ✅ Ready | `store-assets/screenshot-1-1280x800.png` |
 | Screenshot 2 [RECOMMENDED] | 1280×800 (24-bit PNG, no alpha) | ✅ Ready | `store-assets/screenshot-2-1280x800.png` |
 | Screenshot 3 [RECOMMENDED] | 1280×800 (24-bit PNG, no alpha) | ✅ Ready | `store-assets/screenshot-3-1280x800.png` |
-| Small Promo Tile [RECOMMENDED] | 440×280 | ⬜ Not created | |
+| Small Promo Tile [RECOMMENDED] | 440×280 (24-bit PNG, no alpha) | ✅ Ready | `store-assets/promo-small-440x280.png` |
+| Marquee Promo Tile | 1400×560 (24-bit PNG, no alpha) | ✅ Ready | `store-assets/promo-marquee-1400x560.png` |
 
 ### Screenshot Notes
 1. Options page, General tab: provider/API key/model configuration (light frame).
@@ -79,9 +80,8 @@ Note for the disclosure form: non-sensitive settings (provider, model, languages
 ## Privacy Policy
 
 **Privacy Policy URL** [REQUIRED]
-🟡 Written — `PRIVACY_POLICY.md` in the repo root. Push to GitHub and use:
+✅ Live (repo made public 2026-07-17; URL, Support and Homepage all verified 200):
 `https://github.com/dmarafetti/ai-writer-extension/blob/main/PRIVACY_POLICY.md`
-(verify the URL is publicly reachable before submitting; the repo must be public, or host the file on GitHub Pages instead).
 
 ## Distribution
 
@@ -99,13 +99,23 @@ Note for the disclosure form: non-sensitive settings (provider, model, languages
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 0.41.0 | 2026-07-17 | First submission. Language settings (assistance + native, 4 languages: en-US, es-AR, pt-BR, fr-FR), per-language default prompts, dynamic translate actions, custom prompts, platform-aware shortcut hint, robustness fixes. | Draft |
+| 0.42.0 | 2026-07-17 | First submission. Language settings (assistance + native, 4 languages: en-US, es-AR, pt-BR, fr-FR), per-language default prompts, dynamic translate actions, custom prompts, platform-aware shortcut hint, robustness fixes. | Draft |
 
 ## Review Notes
 
 ### Known Issues / Limitations
 - Content script matches `<all_urls>` — justified above; expect the reviewer to ask about it.
-- Publishing ZIP (`npm run zip`) must exclude `.git/`, `node_modules/`, `.env` and this file.
+- Publishing ZIP: use `npx wxt zip` (packages only the build output — verified clean; `npm run zip`/`npm run build` also bump the minor version via the prebuild hook).
+- ~~BLOCKER: privacy policy URL 404 while repo private~~ — resolved 2026-07-17, repo is public and all listing URLs verified live.
+
+### Pre-submission verification (2026-07-17, v0.42.0)
+- Manifest V3; version 0.42.0 matches package.json and this doc's history.
+- Description 113/132 chars; permissions minimal (`contextMenus`, `storage`); host_permissions scoped to the two provider APIs; icons 16/48/128 present.
+- ZIP `.output/ai-writer-extension-0.42.0-chrome.zip` (224 KB, 15 files, build output only).
+- Typecheck clean; 59/59 unit tests passing.
+- 3 screenshots ready in `store-assets/` (1280×800, 24-bit PNG, no alpha).
+- Everything committed and pushed to origin/main.
+- Manual smoke test in Chrome (load `.output/chrome-mv3` unpacked) still pending.
 
 ### Rejection History
 (none)
