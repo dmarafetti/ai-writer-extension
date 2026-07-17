@@ -1,5 +1,5 @@
 import { defineContentScript } from 'wxt/sandbox';
-import { escapeHtml, escapeAttr, clampPosition } from '../lib/text';
+import { clampPosition } from '../lib/text';
 
 export default defineContentScript({
   matches: ['<all_urls>'],
@@ -103,6 +103,27 @@ export default defineContentScript({
 
     // ── Overlay UI ─────────────────────────────────────────────────────────────
     /**
+     * Creates an element with inline styles, text and children. The overlay is built
+     * with DOM APIs instead of innerHTML: sites with a Trusted Types CSP (e.g. Google
+     * search) block innerHTML assignments even from content scripts.
+     */
+    function el(
+      tag: string,
+      style: string,
+      content: string | Node[] = []
+    ): HTMLElement {
+      const node = document.createElement(tag);
+      if (style) node.setAttribute('style', style);
+      if (typeof content === 'string') {
+        node.textContent = content;
+      } else {
+        node.append(...content);
+      }
+      return node;
+    }
+
+
+    /**
      * Renders the floating panel near the selection in one of its three states (loading /
      * results / error).
      */
@@ -149,17 +170,19 @@ export default defineContentScript({
       overlay.addEventListener('mousedown', (e) => e.preventDefault());
 
       if (state === 'loading') {
-        overlay.innerHTML = `
-          <div style="padding: 16px 18px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #1e1e1e;">
-            <div style="width: 6px; height: 6px; background: #7c6bff; border-radius: 50%; animation: aiPulse 1s infinite;"></div>
-            <span style="color: #888; font-size: 12px; letter-spacing: 0.02em;">Processing with AI...</span>
-          </div>
-          <div style="padding: 12px 18px;">
-            <div style="background: #1a1a1a; border-radius: 6px; padding: 10px 12px; color: #555; font-size: 12px; line-height: 1.5; max-height: 60px; overflow: hidden; text-overflow: ellipsis;">
-              ${escapeHtml(original.slice(0, 120))}${original.length > 120 ? '…' : ''}
-            </div>
-          </div>
-        `;
+        overlay.append(
+          el('div', 'padding: 16px 18px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #1e1e1e;', [
+            el('div', 'width: 6px; height: 6px; background: #7c6bff; border-radius: 50%; animation: aiPulse 1s infinite;'),
+            el('span', 'color: #888; font-size: 12px; letter-spacing: 0.02em;', 'Processing with AI...'),
+          ]),
+          el('div', 'padding: 12px 18px;', [
+            el(
+              'div',
+              'background: #1a1a1a; border-radius: 6px; padding: 10px 12px; color: #555; font-size: 12px; line-height: 1.5; max-height: 60px; overflow: hidden; text-overflow: ellipsis;',
+              original.slice(0, 120) + (original.length > 120 ? '…' : '')
+            ),
+          ])
+        );
       } else if (state === 'results') {
         const actionLabels: Record<string, string> = {
           fix_grammar: '✏️ Grammar fixed',
@@ -171,82 +194,80 @@ export default defineContentScript({
           translate_es: '🌐 Spanish translation',
         };
 
-        const suggestionsHtml = suggestions
-          .map(
-            (s, i) => `
-          <div class="ai-suggestion" data-text="${escapeAttr(s)}" style="
-            padding: 10px 12px;
-            background: #161616;
-            border: 1px solid #222;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: all 0.12s;
-            line-height: 1.5;
-            margin-bottom: ${i < suggestions.length - 1 ? '6px' : '0'};
-          ">
-            <div style="display: flex; align-items: flex-start; gap: 8px;">
-              <span style="
-                background: #7c6bff22;
-                color: #7c6bff;
-                font-size: 10px;
-                font-weight: 600;
-                padding: 2px 6px;
-                border-radius: 4px;
-                margin-top: 1px;
-                flex-shrink: 0;
-              ">${i + 1}</span>
-              <span style="color: #d4d4d4; font-size: 13px;">${escapeHtml(s)}</span>
-            </div>
-          </div>
-        `
-          )
-          .join('');
-
-        overlay.innerHTML = `
-          <div style="padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #1e1e1e;">
-            <span style="font-size: 11px; color: #7c6bff; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;">${actionLabels[action] || '✨ Suggestions'}</span>
-            <button id="ai-close-btn" style="background: none; border: none; cursor: pointer; color: #444; font-size: 16px; padding: 0; line-height: 1; transition: color 0.1s;">✕</button>
-          </div>
-          <div style="padding: 12px 14px; max-height: 280px; overflow-y: auto;">
-            ${suggestionsHtml}
-            <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #1a1a1a; display: flex; gap: 6px; align-items: center;">
-              <span style="font-size: 11px; color: #444;">Click to replace</span>
-              <span style="font-size: 11px; color: #2a2a2a;">•</span>
-              <span style="font-size: 11px; color: #444;">Esc to close</span>
-            </div>
-          </div>
-        `;
-
-        // Suggestion click handlers
-        overlay.querySelectorAll('.ai-suggestion').forEach((el) => {
-          el.addEventListener('mouseenter', () => {
-            (el as HTMLElement).style.background = '#1e1e1e';
-            (el as HTMLElement).style.borderColor = '#7c6bff44';
+        const suggestionItems = suggestions.map((s, i) => {
+          const item = el(
+            'div',
+            `padding: 10px 12px; background: #161616; border: 1px solid #222; border-radius: 8px; cursor: pointer; transition: all 0.12s; line-height: 1.5; margin-bottom: ${i < suggestions.length - 1 ? '6px' : '0'};`,
+            [
+              el('div', 'display: flex; align-items: flex-start; gap: 8px;', [
+                el(
+                  'span',
+                  'background: #7c6bff22; color: #7c6bff; font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px; margin-top: 1px; flex-shrink: 0;',
+                  String(i + 1)
+                ),
+                el('span', 'color: #d4d4d4; font-size: 13px;', s),
+              ]),
+            ]
+          );
+          item.className = 'ai-suggestion';
+          item.addEventListener('mouseenter', () => {
+            item.style.background = '#1e1e1e';
+            item.style.borderColor = '#7c6bff44';
           });
-          el.addEventListener('mouseleave', () => {
-            (el as HTMLElement).style.background = '#161616';
-            (el as HTMLElement).style.borderColor = '#222';
+          item.addEventListener('mouseleave', () => {
+            item.style.background = '#161616';
+            item.style.borderColor = '#222';
           });
-          el.addEventListener('click', () => {
-            const text = el.getAttribute('data-text') || '';
-            replaceSelectedText(text);
+          item.addEventListener('click', () => {
+            replaceSelectedText(s);
             removeOverlay();
           });
+          return item;
         });
 
-        overlay.querySelector('#ai-close-btn')?.addEventListener('click', removeOverlay);
+        const closeBtn = el(
+          'button',
+          'background: none; border: none; cursor: pointer; color: #444; font-size: 16px; padding: 0; line-height: 1; transition: color 0.1s;',
+          '✕'
+        );
+        closeBtn.addEventListener('click', removeOverlay);
+
+        overlay.append(
+          el('div', 'padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #1e1e1e;', [
+            el(
+              'span',
+              'font-size: 11px; color: #7c6bff; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;',
+              actionLabels[action] || '✨ Suggestions'
+            ),
+            closeBtn,
+          ]),
+          el('div', 'padding: 12px 14px; max-height: 280px; overflow-y: auto;', [
+            ...suggestionItems,
+            el('div', 'margin-top: 10px; padding-top: 10px; border-top: 1px solid #1a1a1a; display: flex; gap: 6px; align-items: center;', [
+              el('span', 'font-size: 11px; color: #444;', 'Click to replace'),
+              el('span', 'font-size: 11px; color: #2a2a2a;', '•'),
+              el('span', 'font-size: 11px; color: #444;', 'Esc to close'),
+            ]),
+          ])
+        );
       } else if (state === 'error') {
-        overlay.innerHTML = `
-          <div style="padding: 14px 16px; display: flex; align-items: flex-start; gap: 10px;">
-            <span style="font-size: 16px;">⚠️</span>
-            <div>
-              <div style="font-size: 12px; color: #ff6b6b; font-weight: 500; margin-bottom: 4px;">Error</div>
-              <div style="font-size: 12px; color: #666;">${escapeHtml(error)}</div>
-            </div>
-            <button id="ai-close-btn" style="background: none; border: none; cursor: pointer; color: #444; font-size: 16px; padding: 0; line-height: 1; margin-left: auto;">✕</button>
-          </div>
-        `;
-        overlay.querySelector('#ai-close-btn')?.addEventListener('click', removeOverlay);
+        const closeBtn = el(
+          'button',
+          'background: none; border: none; cursor: pointer; color: #444; font-size: 16px; padding: 0; line-height: 1; margin-left: auto;',
+          '✕'
+        );
+        closeBtn.addEventListener('click', removeOverlay);
+
+        overlay.append(
+          el('div', 'padding: 14px 16px; display: flex; align-items: flex-start; gap: 10px;', [
+            el('span', 'font-size: 16px;', '⚠️'),
+            el('div', '', [
+              el('div', 'font-size: 12px; color: #ff6b6b; font-weight: 500; margin-bottom: 4px;', 'Error'),
+              el('div', 'font-size: 12px; color: #666;', error),
+            ]),
+            closeBtn,
+          ])
+        );
       }
 
       document.body.appendChild(overlay);

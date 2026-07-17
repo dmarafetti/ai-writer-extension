@@ -91,6 +91,32 @@ describe('suggestions overlay', () => {
     );
   });
 
+  it('renders without innerHTML so Trusted Types CSP pages (e.g. Google search) work', () => {
+    // Simulate a `require-trusted-types-for 'script'` page: any innerHTML assignment throws.
+    const proto = Element.prototype as any;
+    const original = Object.getOwnPropertyDescriptor(proto, 'innerHTML')!;
+    Object.defineProperty(proto, 'innerHTML', {
+      configurable: true,
+      get: original.get,
+      set() {
+        throw new TypeError("This document requires 'TrustedHTML' assignment.");
+      },
+    });
+    try {
+      messageListener!({
+        type: 'AI_WRITER_RESULT',
+        selectedText: 'helo',
+        suggestions: ['hello'],
+        action: 'fix_grammar',
+      });
+      const overlay = document.getElementById('ai-writer-overlay');
+      expect(overlay).not.toBeNull();
+      expect(overlay!.querySelectorAll('.ai-suggestion').length).toBe(1);
+    } finally {
+      Object.defineProperty(proto, 'innerHTML', original);
+    }
+  });
+
   it('shows the loading overlay when the shortcut fires on a selection inside an input', () => {
     // window.getSelection() is empty for input/textarea selections in Chrome; the
     // content script must fall back to the element's selectionStart/End.
