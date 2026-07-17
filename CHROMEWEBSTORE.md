@@ -1,6 +1,6 @@
 # Chrome Web Store Listing — AI Writing Assistant
 
-> Last Updated: 2026-07-16
+> Last Updated: 2026-07-17
 
 ## Store Listing
 
@@ -34,16 +34,17 @@ English
 
 ### Screenshot Notes
 1. Overlay with suggestions next to selected text in Gmail (shows the core flow).
-2. Right-click context menu with the AI Writing Assistant actions over a selection.
+2. Right-click context menu with the AI Writing Assistant actions over a selection
+   (shows the "Translate to {language}" items following the configured languages).
 3. Options page: provider/API key/model configuration.
-4. Prompts tab showing a custom prompt being edited.
+4. Language tab: assistance/native language dropdowns and a custom prompt being edited.
 
 ## Permissions Justification
 
 | Permission | Type | Justification |
 |------------|------|---------------|
 | `contextMenus` | permissions | Adds the "AI Writing Assistant" right-click menu over selected text — the primary way users trigger an action (fix grammar, translate, etc.). |
-| `storage` | permissions | Saves the user's settings: chosen AI provider, model, custom prompts (synced), and their API key (device-local only, never synced). |
+| `storage` | permissions | Saves the user's settings: chosen AI provider, model, language preferences, custom prompts (synced via Chrome sync), and their API key (device-local only, never synced). |
 | `https://api.anthropic.com/*` | host_permissions | Sends the user's selected text to Anthropic's API to generate suggestions, only when the user explicitly triggers an action and has configured Anthropic as their provider. |
 | `https://api.openai.com/*` | host_permissions | Sends the user's selected text to OpenAI's API to generate suggestions, only when the user explicitly triggers an action and has configured OpenAI as their provider. |
 
@@ -54,6 +55,8 @@ Note: the content script runs on all sites (`<all_urls>` in `content_scripts`) b
 ### Data Collection
 
 **Does the extension collect user data?** Yes (user-selected text is transmitted to the AI provider the user configured; nothing is collected by the developer).
+
+Note for the disclosure form: non-sensitive settings (provider, model, languages, custom prompts) are stored with `chrome.storage.sync`, which Google transmits/stores as part of Chrome sync — this counts as off-device transmission. The API key is deliberately kept in `chrome.storage.local` and excluded from sync.
 
 | Data Type | Collected? | Transmitted Off-Device? | Purpose | Shared with Third Parties? |
 |-----------|-----------|------------------------|---------|---------------------------|
@@ -75,7 +78,9 @@ Note: the content script runs on all sites (`<all_urls>` in `content_scripts`) b
 ## Privacy Policy
 
 **Privacy Policy URL** [REQUIRED]
-⬜ Pending — host a privacy policy (GitHub Pages of this repo works) stating: no developer servers, no analytics, no tracking; selected text goes only to the user-configured AI provider; API key stays on-device.
+🟡 Written — `PRIVACY_POLICY.md` in the repo root. Push to GitHub and use:
+`https://github.com/dmarafetti/ai-writer-extension/blob/main/PRIVACY_POLICY.md`
+(verify the URL is publicly reachable before submitting; the repo must be public, or host the file on GitHub Pages instead).
 
 ## Distribution
 
@@ -93,7 +98,7 @@ Note: the content script runs on all sites (`<all_urls>` in `content_scripts`) b
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| — | — | Not yet submitted | Draft |
+| 0.41.0 | 2026-07-17 | First submission. Language settings (assistance + native, 4 languages: en-US, es-AR, pt-BR, fr-FR), per-language default prompts, dynamic translate actions, custom prompts, platform-aware shortcut hint, robustness fixes. | Draft |
 
 ## Review Notes
 
