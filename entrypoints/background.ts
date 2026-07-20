@@ -205,7 +205,7 @@ export default defineBackground(() => {
    * Shape of the user settings persisted in chrome.storage.sync by the options page.
    */
   interface StoredSettings {
-    provider?: 'anthropic' | 'openai';
+    provider?: 'anthropic' | 'openai' | 'google';
     apiKey?: string;
     model?: string;
     customPrompts?: Record<string, string>;
@@ -245,9 +245,14 @@ export default defineBackground(() => {
     const prompt = template.replaceAll('{{text}}', text);
 
     const provider = settings.provider || 'anthropic';
-    const raw = provider === 'anthropic'
-      ? await callAnthropic(settings.apiKey, settings.model || 'claude-sonnet-4-20250514', prompt)
-      : await callOpenAI(settings.apiKey, settings.model || 'gpt-5.6-sol', prompt);
+    let raw: string;
+    if (provider === 'anthropic') {
+      raw = await callAnthropic(settings.apiKey, settings.model || 'claude-sonnet-4-20250514', prompt);
+    } else if (provider === 'google') {
+      raw = await callGemini(settings.apiKey, settings.model || 'gemini-3.5-flash', prompt);
+    } else {
+      raw = await callOpenAI(settings.apiKey, settings.model || 'gpt-5.6-sol', prompt);
+    }
 
     return parseSuggestions(raw);
   }
@@ -297,6 +302,28 @@ export default defineBackground(() => {
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.error?.message || `OpenAI API error (${res.status})`);
     return data?.choices?.[0]?.message?.content || '';
+  }
+
+  /**
+   * Sends the prompt to the Gemini Interactions API (Google AI Studio) and returns the raw text reply.
+   */
+  async function callGemini(apiKey: string, model: string, prompt: string): Promise<string> {
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
+      body: JSON.stringify({ model, input: prompt }),
+    });
+    // Gateways can answer 5xx with HTML — don't let res.json() mask the status.
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(data?.error?.message || `Gemini API error (${res.status})`);
+    // The REST API returns a `steps` array (no top-level `output_text` — that's
+    // an SDK-only convenience getter). Pull the text from the final model_output step.
+    const steps = (data?.steps as Array<{ type: string; content?: Array<{ type: string; text?: string }> }>) || [];
+    const lastOutput = [...steps].reverse().find((step) => step.type === 'model_output');
+    return lastOutput?.content?.find((part) => part.type === 'text')?.text || '';
   }
 
 });

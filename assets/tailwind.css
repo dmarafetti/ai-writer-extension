@@ -33,7 +33,9 @@
 @import '@heroui/styles/components/description.css' layer(components);
 @import '@heroui/styles/components/field-error.css' layer(components);
 
-/* GitHub-light palette used across the extension pages. */
+/* GitHub palette used across the extension pages. Light values live in
+   @theme; the dark overrides below follow the data-theme attribute that
+   lib/theme.ts keeps in sync with the system color scheme. */
 @theme {
   --color-canvas: #ffffff;
   --color-surface: #f6f8fa;
@@ -52,11 +54,27 @@
 }
 
 @layer base {
+  [data-theme='dark'] {
+    --color-canvas: #0d1117;
+    --color-surface: #161b22;
+    --color-raised: #21262d;
+    --color-edge: #30363d;
+    --color-edge-strong: #484f58;
+    --color-fg: #e6edf3;
+    --color-muted: #8b949e;
+    --color-faint: #6e7681;
+    --color-accent: #58a6ff;
+    --color-accent-deep: #79c0ff;
+    --color-accent-soft: #388bfd;
+    --color-success: #3fb950;
+    --color-success-deep: #2ea043;
+    --color-danger: #f85149;
+  }
+
   html,
   body {
     margin: 0;
     padding: 0;
     background: var(--color-canvas);
-    color-scheme: light;
   }
 }

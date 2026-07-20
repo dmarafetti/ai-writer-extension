@@ -7,6 +7,12 @@
       "skillPath": "skills/chrome-extensions/SKILL.md",
       "computedHash": "1373f573799adad2a98c158b0c1a068e9f3bdef07c728b55b2be3f1c8ae0c2b0"
     },
+    "gemini-interactions-api": {
+      "source": "google-gemini/gemini-skills",
+      "sourceType": "github",
+      "skillPath": "skills/gemini-interactions-api/SKILL.md",
+      "computedHash": "d823975c4eb6d5a65525025d47386ee6008c11132e794c16935687f7ce85e10f"
+    },
     "heroui-react": {
       "source": "heroui-inc/heroui",
       "sourceType": "github",

@@ -9,6 +9,15 @@ import { Gear } from '@gravity-ui/icons';
 const IS_MAC = /Mac/i.test(navigator.platform);
 
 /**
+ * Display label per provider id, used for the status line.
+ */
+const PROVIDER_LABEL: Record<string, string> = {
+  anthropic: 'Claude',
+  openai: 'OpenAI',
+  google: 'Gemini',
+};
+
+/**
  * Root component of the toolbar popup. Shows a status dot with the configured provider
  * and model (green when an API key is saved, red otherwise), a short "how to use" guide,
  * and a button that opens the options page — highlighted when no API key is set yet.
@@ -47,7 +56,7 @@ export default function Popup() {
           </div>
           <div>
             <Card.Title className="text-sm">AI Writing Assistant</Card.Title>
-            <Card.Description className="text-[11px]">Powered by Claude & GPT</Card.Description>
+            <Card.Description className="text-[11px]">Powered by Claude, GPT & Gemini</Card.Description>
           </div>
         </Card.Header>
 
@@ -66,7 +75,7 @@ export default function Popup() {
                 {hasKey === null
                   ? 'Loading...'
                   : hasKey
-                    ? `${provider === 'anthropic' ? 'Claude' : 'OpenAI'} connected`
+                    ? `${PROVIDER_LABEL[provider] || provider} connected`
                     : 'No API key'}
               </span>
             </div>

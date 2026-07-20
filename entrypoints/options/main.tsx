@@ -1,6 +1,9 @@
 import { createRoot } from 'react-dom/client';
 import Options from './Options';
+import { followSystemTheme } from '../../lib/theme';
 import '../../assets/tailwind.css';
+
+followSystemTheme();
 
 // Title shown by Chrome for the options page (tab / Extension options dialog),
 // including the current extension version from the manifest.
