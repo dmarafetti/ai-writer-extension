@@ -8,6 +8,7 @@ import {
 } from '../lib/prompts';
 import { parseSuggestions } from '../lib/parse';
 import { contextMenuVisibility } from '../lib/menus';
+import { getProvider } from '../lib/ai/registry';
 
 export default defineBackground(() => {
   /**
@@ -244,86 +245,11 @@ export default defineBackground(() => {
     if (!template) throw new Error(`Unknown action: ${action}`);
     const prompt = template.replaceAll('{{text}}', text);
 
-    const provider = settings.provider || 'anthropic';
-    let raw: string;
-    if (provider === 'anthropic') {
-      raw = await callAnthropic(settings.apiKey, settings.model || 'claude-sonnet-4-20250514', prompt);
-    } else if (provider === 'google') {
-      raw = await callGemini(settings.apiKey, settings.model || 'gemini-3.5-flash', prompt);
-    } else {
-      raw = await callOpenAI(settings.apiKey, settings.model || 'gpt-5.6-sol', prompt);
-    }
+    const provider = getProvider(settings.provider);
+    const command = provider.createCommand(settings.apiKey, settings.model || provider.defaultModel, prompt);
+    const raw = await command.execute();
 
     return parseSuggestions(raw);
-  }
-
-  /**
-   * Sends the prompt to the Anthropic Messages API and returns the raw text reply.
-   */
-  async function callAnthropic(apiKey: string, model: string, prompt: string): Promise<string> {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true',
-      },
-      body: JSON.stringify({
-        model,
-        max_tokens: 2048,
-        messages: [{ role: 'user', content: prompt }],
-      }),
-    });
-    // Gateways can answer 5xx with HTML — don't let res.json() mask the status.
-    const data = await res.json().catch(() => null);
-    if (!res.ok) throw new Error(data?.error?.message || `Anthropic API error (${res.status})`);
-    return data?.content?.[0]?.text || '';
-  }
-
-  /**
-   * Sends the prompt to the OpenAI Chat Completions API and returns the raw text reply.
-   */
-  async function callOpenAI(apiKey: string, model: string, prompt: string): Promise<string> {
-    const res = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model,
-        messages: [{ role: 'user', content: prompt }],
-        // Reasoning models only — gpt-4* rejects this parameter.
-        ...(/^(gpt-5|o\d)/.test(model) ? { reasoning_effort: 'medium' } : {}),
-      }),
-    });
-    // Gateways can answer 5xx with HTML — don't let res.json() mask the status.
-    const data = await res.json().catch(() => null);
-    if (!res.ok) throw new Error(data?.error?.message || `OpenAI API error (${res.status})`);
-    return data?.choices?.[0]?.message?.content || '';
-  }
-
-  /**
-   * Sends the prompt to the Gemini Interactions API (Google AI Studio) and returns the raw text reply.
-   */
-  async function callGemini(apiKey: string, model: string, prompt: string): Promise<string> {
-    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-goog-api-key': apiKey,
-      },
-      body: JSON.stringify({ model, input: prompt }),
-    });
-    // Gateways can answer 5xx with HTML — don't let res.json() mask the status.
-    const data = await res.json().catch(() => null);
-    if (!res.ok) throw new Error(data?.error?.message || `Gemini API error (${res.status})`);
-    // The REST API returns a `steps` array (no top-level `output_text` — that's
-    // an SDK-only convenience getter). Pull the text from the final model_output step.
-    const steps = (data?.steps as Array<{ type: string; content?: Array<{ type: string; text?: string }> }>) || [];
-    const lastOutput = [...steps].reverse().find((step) => step.type === 'model_output');
-    return lastOutput?.content?.find((part) => part.type === 'text')?.text || '';
   }
 
 });
