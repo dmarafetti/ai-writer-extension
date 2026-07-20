@@ -4,7 +4,7 @@
 
 # AI Writing Assistant
 
-**Fix grammar, rewrite, translate and find synonyms on any site — with Claude or GPT.**
+**Fix grammar, rewrite, translate and find synonyms on any site — with Claude, GPT or Gemini.**
 Select text, right-click, done.
 
 [![Version](https://img.shields.io/badge/version-0.42.0-blue)](https://github.com/dmarafetti/ai-writer-extension/releases)
@@ -43,7 +43,7 @@ into English sound like a native wrote them.
 
 ## 🔒 Privacy first
 
-- **Bring your own API key** — Claude (Anthropic) or GPT (OpenAI), your choice.
+- **Bring your own API key** — Claude (Anthropic), GPT (OpenAI) or Gemini (Google), your choice.
 - Your key lives in `chrome.storage.local` and is **never synced** to your Google account.
 - Every request goes **directly from your browser** to the provider's API. No middleman server, no telemetry, no data collection. ([Privacy policy](PRIVACY_POLICY.md))
 
@@ -61,7 +61,7 @@ into English sound like a native wrote them.
 2. Open `chrome://extensions`, enable **Developer mode** (top right).
 3. Click **Load unpacked** → select the `.output/chrome-mv3` folder.
 4. Click the extension icon → **Settings** → pick a provider, paste your API key
-   ([Anthropic](https://console.anthropic.com/settings/keys) · [OpenAI](https://platform.openai.com/api-keys)),
+   ([Anthropic](https://console.anthropic.com/settings/keys) · [OpenAI](https://platform.openai.com/api-keys) · [Google](https://aistudio.google.com/apikey)),
    and choose your languages.
 5. Select some text anywhere, right-click → **AI Writing Assistant** → enjoy.
 
@@ -81,7 +81,7 @@ into English sound like a native wrote them.
 
 | Setting | Description |
 |---|---|
-| Provider | Anthropic (Claude) or OpenAI (GPT) |
+| Provider | Anthropic (Claude), OpenAI (GPT) or Google (Gemini) |
 | API Key | Your personal key, stored locally |
 | Model | Any model of the chosen provider |
 | Assistance language | The language you want writing help in |
