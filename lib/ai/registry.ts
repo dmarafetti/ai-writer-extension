@@ -3,6 +3,9 @@ import { AnthropicProvider } from './anthropic/anthropic-provider';
 import { OpenAIProvider } from './openai/openai-provider';
 import { GeminiProvider } from './google/gemini-provider';
 
+/** All provider ids the extension supports, in the order they're offered to the user. */
+const ALL_PROVIDER_IDS: AIProviderId[] = ['anthropic', 'openai', 'google'];
+
 /**
  * Resolves the {@link AIProvider} for a given id, defaulting to Anthropic
  * when unset or unrecognized. Only the requested provider is instantiated.
@@ -20,4 +23,14 @@ export function getProvider(id?: string): AIProvider {
     default:
       return new AnthropicProvider();
   }
+}
+
+/**
+ * Instantiates every supported provider, in display order. Used by the
+ * options page to render the provider picker without hardcoding the list.
+ *
+ * @returns One instance per supported provider.
+ */
+export function listProviders(): AIProvider[] {
+  return ALL_PROVIDER_IDS.map((id) => getProvider(id));
 }

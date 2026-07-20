@@ -39,12 +39,14 @@ import {
   DEFAULT_NATIVE_LANGUAGE,
   type LanguageId,
 } from '../../lib/prompts';
+import { getProvider, listProviders } from '../../lib/ai/registry';
+import type { AIProviderId } from '../../lib/ai/types';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 /**
  * Supported AI providers.
  */
-type Provider = 'anthropic' | 'openai' | 'google';
+type Provider = AIProviderId;
 
 /**
  * User settings persisted in chrome.storage.sync.
@@ -61,83 +63,6 @@ interface Settings {
 }
 
 /**
- * A model offered in the model selector. Items without a description render
- * as a plain label.
- */
-interface ModelOption {
-  value: string;
-  label: string;
-  description?: string;
-}
-
-/**
- * Anthropic models offered in the model selector.
- */
-const ANTHROPIC_MODELS: ModelOption[] = [
-  { value: 'claude-sonnet-4-20250514', label: 'Claude Sonnet 4 (recommended)' },
-  { value: 'claude-opus-4-5', label: 'Claude Opus 4.5 (most capable)' },
-  { value: 'claude-haiku-4-5-20251001', label: 'Claude Haiku 4.5 (fastest)' },
-];
-
-/**
- * OpenAI models offered in the model selector.
- */
-const OPENAI_MODELS: ModelOption[] = [
-  { value: 'gpt-5.6-sol', label: 'GPT-5.6 Sol', description: 'Frontier model for complex professional work' },
-  { value: 'gpt-5.6-terra', label: 'GPT-5.6 Terra', description: 'GPT-5.6 model that balances intelligence and cost' },
-  { value: 'gpt-5.6-luna', label: 'GPT-5.6 Luna', description: 'GPT-5.6 model optimized for cost-sensitive workloads' },
-  { value: 'gpt-5.5', label: 'GPT-5.5', description: 'A new class of intelligence for coding and professional work' },
-  { value: 'gpt-5.5-pro', label: 'GPT-5.5 Pro', description: 'Version of GPT-5.5 that produces smarter and more precise responses' },
-  { value: 'gpt-5.4', label: 'GPT-5.4', description: 'A more affordable model for coding and professional work' },
-  { value: 'gpt-5.4-pro', label: 'GPT-5.4 Pro', description: 'Version of GPT-5.4 that produces smarter and more precise responses' },
-  { value: 'gpt-5.4-mini', label: 'GPT-5.4 mini', description: 'Our strongest mini model yet for coding, computer use, and subagents' },
-  { value: 'gpt-5.4-nano', label: 'GPT-5.4 nano', description: 'Our cheapest GPT-5.4-class model for simple high-volume tasks' },
-];
-
-/**
- * Gemini models offered in the model selector.
- */
-const GOOGLE_MODELS: ModelOption[] = [
-  { value: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash (recommended)', description: 'Best price-performance for fast, high-volume tasks' },
-  { value: 'gemini-3.1-pro-preview', label: 'Gemini 3.1 Pro', description: 'Most capable model for complex tasks' },
-  { value: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash-Lite', description: 'Fastest and most cost-efficient' },
-];
-
-/**
- * Model list, API key placeholder, and API key docs link per provider — keyed
- * lookups so the UI works for any number of providers, not just two.
- */
-const MODELS_BY_PROVIDER: Record<Provider, ModelOption[]> = {
-  anthropic: ANTHROPIC_MODELS,
-  openai: OPENAI_MODELS,
-  google: GOOGLE_MODELS,
-};
-
-const PROVIDER_LABEL: Record<Provider, string> = {
-  anthropic: 'Anthropic',
-  openai: 'OpenAI',
-  google: 'Google',
-};
-
-const API_KEY_PLACEHOLDER: Record<Provider, string> = {
-  anthropic: 'sk-ant-...',
-  openai: 'sk-...',
-  google: 'AIza...',
-};
-
-const API_KEY_MODEL_PLACEHOLDER: Record<Provider, string> = {
-  anthropic: 'claude-...',
-  openai: 'gpt-...',
-  google: 'gemini-...',
-};
-
-const API_KEY_DOCS_LINK: Record<Provider, string> = {
-  anthropic: '→ console.anthropic.com',
-  openai: '→ platform.openai.com/api-keys',
-  google: '→ aistudio.google.com/apikey',
-};
-
-/**
  * Sentinel id for the "Custom model" dropdown item. It is never persisted:
  * settings.model always holds the actual model id, and a model id that isn't
  * in the provider's list is what marks the selection as custom.
@@ -145,12 +70,14 @@ const API_KEY_DOCS_LINK: Record<Provider, string> = {
 const CUSTOM_MODEL = 'custom';
 
 /**
- * Default model to select when the user switches to a given provider.
+ * One-line marketing blurb shown under each provider's radio option. Purely
+ * cosmetic — unlike the other per-provider fields, it isn't part of the
+ * {@link AIProvider} domain metadata.
  */
-const DEFAULT_MODEL_BY_PROVIDER: Record<Provider, string> = {
-  anthropic: 'claude-sonnet-4-20250514',
-  openai: 'gpt-5.6-sol',
-  google: 'gemini-3.5-flash',
+const PROVIDER_MODELS_DESCRIPTION: Record<Provider, string> = {
+  anthropic: 'Claude models',
+  openai: 'GPT models',
+  google: 'Gemini models',
 };
 
 /**
@@ -302,11 +229,13 @@ export default function Options() {
   }, [settings]);
 
   /**
-   * Model list for the currently selected provider. A saved model that isn't
-   * in the list (typed by the user, or removed from the list in an update)
-   * shows up as "Custom model" with its id in the text box.
+   * Provider metadata (models, labels, placeholders) for the currently
+   * selected provider. A saved model that isn't in the list (typed by the
+   * user, or removed from the list in an update) shows up as "Custom model"
+   * with its id in the text box.
    */
-  const models = MODELS_BY_PROVIDER[settings.provider];
+  const provider = getProvider(settings.provider);
+  const models = provider.models;
   const isCustomModel = !models.some((m) => m.value === settings.model);
 
   /**
@@ -359,39 +288,23 @@ export default function Options() {
                           setSettings((s) => ({
                             ...s,
                             provider: p,
-                            model: DEFAULT_MODEL_BY_PROVIDER[p],
+                            model: getProvider(p).defaultModel,
                             apiKey: '',
                           }));
                         }}
                         className="w-full"
                       >
-                        <Radio value="anthropic">
-                          <Radio.Content>
-                            <Radio.Control>
-                              <Radio.Indicator />
-                            </Radio.Control>
-                            Anthropic
-                          </Radio.Content>
-                          <Description>Claude models</Description>
-                        </Radio>
-                        <Radio value="openai">
-                          <Radio.Content>
-                            <Radio.Control>
-                              <Radio.Indicator />
-                            </Radio.Control>
-                            OpenAI
-                          </Radio.Content>
-                          <Description>GPT models</Description>
-                        </Radio>
-                        <Radio value="google">
-                          <Radio.Content>
-                            <Radio.Control>
-                              <Radio.Indicator />
-                            </Radio.Control>
-                            Google
-                          </Radio.Content>
-                          <Description>Gemini models</Description>
-                        </Radio>
+                        {listProviders().map((p) => (
+                          <Radio key={p.id} value={p.id}>
+                            <Radio.Content>
+                              <Radio.Control>
+                                <Radio.Indicator />
+                              </Radio.Control>
+                              {p.label}
+                            </Radio.Content>
+                            <Description>{PROVIDER_MODELS_DESCRIPTION[p.id]}</Description>
+                          </Radio>
+                        ))}
                       </RadioGroup>
                     </Fieldset.Group>
                   </Fieldset>
@@ -413,7 +326,7 @@ export default function Options() {
                           <InputGroup.Input
                             className="w-full"
                             type={showKey ? 'text' : 'password'}
-                            placeholder={API_KEY_PLACEHOLDER[settings.provider]}
+                            placeholder={provider.apiKeyPlaceholder}
                           />
                           <InputGroup.Suffix className="pr-0">
                             <Button
@@ -428,7 +341,7 @@ export default function Options() {
                           </InputGroup.Suffix>
                         </InputGroup>
                         <Description>
-                          {API_KEY_DOCS_LINK[settings.provider]}
+                          {provider.apiKeyDocsLabel}
                         </Description>
                         <FieldError>Enter your API key.</FieldError>
                       </TextField>
@@ -499,10 +412,10 @@ export default function Options() {
                           <Label>Custom model id</Label>
                           <Input
                             className="w-full"
-                            placeholder={API_KEY_MODEL_PLACEHOLDER[settings.provider]}
+                            placeholder={provider.customModelPlaceholder}
                           />
                           <Description>
-                            The exact model id the {PROVIDER_LABEL[settings.provider]} API expects.
+                            The exact model id the {provider.label} API expects.
                           </Description>
                           <FieldError>Enter a model id.</FieldError>
                         </TextField>

@@ -5,6 +5,19 @@
 export type AIProviderId = 'anthropic' | 'openai' | 'google';
 
 /**
+ * A model offered in the options page's model selector. Items without a
+ * description render as a plain label.
+ */
+export interface ModelOption {
+  /** Model id sent to the provider's API. */
+  value: string;
+  /** Display name shown in the selector. */
+  label: string;
+  /** Optional one-line description shown under the label. */
+  description?: string;
+}
+
+/**
  * A single, self-contained request to an AI provider's completion endpoint.
  * Encapsulates the request payload so it can be constructed, queued, retried,
  * or logged independently of the provider that created it.
@@ -32,6 +45,21 @@ export interface AIProvider {
 
   /** Model id used when the user hasn't configured one explicitly. */
   readonly defaultModel: string;
+
+  /** Display name shown in the options page (e.g. "Anthropic"). */
+  readonly label: string;
+
+  /** Models offered in the options page's model selector for this provider. */
+  readonly models: ModelOption[];
+
+  /** Placeholder shown in the API key input (e.g. "sk-ant-..."). */
+  readonly apiKeyPlaceholder: string;
+
+  /** Placeholder shown in the custom model id input (e.g. "claude-..."). */
+  readonly customModelPlaceholder: string;
+
+  /** Label linking to where the user can obtain an API key (e.g. "→ console.anthropic.com"). */
+  readonly apiKeyDocsLabel: string;
 
   /**
    * Creates the command that will perform a single completion request.
