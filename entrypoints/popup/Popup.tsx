@@ -1,21 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Button, Card, Description, Kbd, Spinner } from '@heroui/react';
 import { Gear } from '@gravity-ui/icons';
+import { getProvider } from '../../lib/ai/registry';
 
 /**
  * The extension shortcut defaults to Command+Shift+U on Mac and Ctrl+Shift+U
  * elsewhere (see wxt.config.ts) — show the right modifier for this platform.
  */
 const IS_MAC = /Mac/i.test(navigator.platform);
-
-/**
- * Display label per provider id, used for the status line.
- */
-const PROVIDER_LABEL: Record<string, string> = {
-  anthropic: 'Claude',
-  openai: 'OpenAI',
-  google: 'Gemini',
-};
 
 /**
  * Root component of the toolbar popup. Shows a status dot with the configured provider
@@ -75,7 +67,7 @@ export default function Popup() {
                 {hasKey === null
                   ? 'Loading...'
                   : hasKey
-                    ? `${PROVIDER_LABEL[provider] || provider} connected`
+                    ? `${getProvider(provider).label} connected`
                     : 'No API key'}
               </span>
             </div>

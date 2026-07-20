@@ -9,6 +9,7 @@ import {
 import { parseSuggestions } from '../lib/parse';
 import { contextMenuVisibility } from '../lib/menus';
 import { getProvider } from '../lib/ai/registry';
+import type { AIProviderId } from '../lib/ai/types';
 
 export default defineBackground(() => {
   /**
@@ -206,7 +207,7 @@ export default defineBackground(() => {
    * Shape of the user settings persisted in chrome.storage.sync by the options page.
    */
   interface StoredSettings {
-    provider?: 'anthropic' | 'openai' | 'google';
+    provider?: AIProviderId;
     apiKey?: string;
     model?: string;
     customPrompts?: Record<string, string>;
