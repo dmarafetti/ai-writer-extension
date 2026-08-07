@@ -8,7 +8,7 @@
 AI Writing Assistant
 
 **Short Description**
-Fix grammar, rewrite, translate and find synonyms on any site with Claude or GPT. Select text, right-click, done.
+Fix grammar, rewrite, translate and find synonyms on any site with Claude, GPT or Gemini. Select text, right-click, done.
 
 **Detailed Description**
 See `STORE_LISTING.md` (detailed description section) — kept there as the single copy source.
@@ -49,6 +49,7 @@ English
 | `storage` | permissions | Saves the user's settings: chosen AI provider, model, language preferences, custom prompts (synced via Chrome sync), and their API key (device-local only, never synced). |
 | `https://api.anthropic.com/*` | host_permissions | Sends the user's selected text to Anthropic's API to generate suggestions, only when the user explicitly triggers an action and has configured Anthropic as their provider. |
 | `https://api.openai.com/*` | host_permissions | Sends the user's selected text to OpenAI's API to generate suggestions, only when the user explicitly triggers an action and has configured OpenAI as their provider. |
+| `https://generativelanguage.googleapis.com/*` | host_permissions | Sends the user's selected text to Google's Gemini API to generate suggestions, only when the user explicitly triggers an action and has configured Gemini as their provider. |
 
 Note: the content script runs on all sites (`<all_urls>` in `content_scripts`) because the extension's single purpose is to work in any text field on any website the user is writing in. It only reads the user's explicit text selection and injects the suggestions panel; it does not read or collect page content.
 

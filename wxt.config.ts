@@ -11,14 +11,15 @@ export default defineConfig({
   }),
   manifest: {
     name: 'AI Writing Assistant',
-    description: 'Fix grammar, rewrite, translate and find synonyms on any site with Claude or GPT. Select text, right-click, done.',
+    description: 'Fix grammar, rewrite, translate and find synonyms on any site with Claude, GPT or Gemini. Select text, right-click, done.',
     permissions: [
       'contextMenus',
       'storage'
     ],
     host_permissions: [
       'https://api.anthropic.com/*',
-      'https://api.openai.com/*'
+      'https://api.openai.com/*',
+      'https://generativelanguage.googleapis.com/*'
     ],
     action: {
       default_popup: 'popup.html',

@@ -6,7 +6,7 @@ Developer Dashboard → Store listing → Description.
 
 ## Short description (manifest)
 
-Fix grammar, rewrite, translate and find synonyms on any site with Claude or GPT. Select text, right-click, done.
+Fix grammar, rewrite, translate and find synonyms on any site with Claude, GPT or Gemini. Select text, right-click, done.
 
 ## Detailed description
 
@@ -25,10 +25,10 @@ into your working language, the other back into your own. Suggestions are tuned 
 each language's regional variety, so corrections in Spanish keep the voseo and
 translations into English sound like a native wrote them.
 
-You bring your own API key and choose your model: Claude (Anthropic) or GPT (OpenAI).
-Your key is stored locally in your browser, is never synced to your Google account,
-and every request goes directly from your browser to the provider's API. There is no
-intermediary server and your text is never sent anywhere else.
+You bring your own API key and choose your model: Claude (Anthropic), GPT (OpenAI) or
+Gemini (Google). Your key is stored locally in your browser, is never synced to your
+Google account, and every request goes directly from your browser to the provider's
+API. There is no intermediary server and your text is never sent anywhere else.
 
 Rewrites are instructed to preserve your casing, punctuation, rhythm and voice so
 the result doesn't read like AI, and every prompt is fully customizable per action
@@ -41,6 +41,6 @@ Features:
   two-way translation between your working and native languages
 - 4 languages: American English, Español (Argentina), Português (Brasil), Français
 - 2-3 alternative suggestions per action, one click to replace
-- Bring your own key: Anthropic (Claude) or OpenAI (GPT), model selectable
+- Bring your own key: Anthropic (Claude), OpenAI (GPT) or Google (Gemini), model selectable
 - Custom prompts per action and per language, with sensible defaults you can edit
 - Privacy-first: no accounts, no tracking, no intermediary servers
