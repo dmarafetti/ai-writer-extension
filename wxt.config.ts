@@ -11,7 +11,7 @@ export default defineConfig({
   }),
   manifest: {
     name: 'AI Writing Assistant',
-    description: 'Fix grammar, rewrite, translate and find synonyms on any site with Claude, GPT or Gemini. Select text, right-click, done.',
+    description: 'Fix grammar, rewrite, translate and find synonyms on any site with Claude, GPT, Gemini or NEAR AI. Select text, right-click, done.',
     permissions: [
       'contextMenus',
       'storage'
@@ -19,7 +19,8 @@ export default defineConfig({
     host_permissions: [
       'https://api.anthropic.com/*',
       'https://api.openai.com/*',
-      'https://generativelanguage.googleapis.com/*'
+      'https://generativelanguage.googleapis.com/*',
+      'https://cloud-api.near.ai/*'
     ],
     action: {
       default_popup: 'popup.html',
@@ -40,6 +41,13 @@ export default defineConfig({
           mac: 'Command+Shift+U'
         },
         description: 'Improve selected text'
+      },
+      'fix-grammar-selection': {
+        suggested_key: {
+          default: 'Ctrl+Shift+H',
+          mac: 'Command+Shift+H'
+        },
+        description: 'Fix grammar of selected text'
       }
     }
   }

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Button, Card, Description, Kbd, Spinner } from '@heroui/react';
 import { Gear } from '@gravity-ui/icons';
 import { getProvider } from '../../lib/ai/registry';
+import { resolveModel } from '../../lib/ai/resolve-model';
 
 /**
  * The extension shortcut defaults to Command+Shift+U on Mac and Ctrl+Shift+U
@@ -29,9 +30,11 @@ export default function Popup() {
   const [model, setModel] = useState('');
 
   useEffect(() => {
-    chrome.storage.sync.get(['apiKey', 'provider', 'model'], (data: { apiKey?: string; provider?: string; model?: string }) => {
+    chrome.storage.sync.get(['apiKey', 'provider', 'model', 'customModel'], (data: { apiKey?: string; provider?: string; model?: string; customModel?: boolean }) => {
       setProvider(data.provider || 'anthropic');
-      setModel(data.model || '');
+      // Show the model requests will actually use (a model removed from the
+      // list falls back to the provider's recommended one).
+      setModel(resolveModel(getProvider(data.provider), data.model, data.customModel));
       // The API key lives in storage.local; fall back to sync for older versions.
       chrome.storage.local.get('apiKey', (local: { apiKey?: string }) => {
         setHasKey(!!(local.apiKey || data.apiKey));
@@ -85,13 +88,19 @@ export default function Popup() {
               <Tip
                 text={
                   <>
-                    Or press{' '}
+                    Or{' '}
+                    <Kbd className="h-4 rounded-sm px-1">
+                      <Kbd.Abbr keyValue={IS_MAC ? 'command' : 'ctrl'} />
+                      <Kbd.Abbr keyValue="shift" />
+                      <Kbd.Content>H</Kbd.Content>
+                    </Kbd>{' '}
+                    fix /{' '}
                     <Kbd className="h-4 rounded-sm px-1">
                       <Kbd.Abbr keyValue={IS_MAC ? 'command' : 'ctrl'} />
                       <Kbd.Abbr keyValue="shift" />
                       <Kbd.Content>U</Kbd.Content>
                     </Kbd>{' '}
-                    for a quick improve
+                    improve
                   </>
                 }
               />

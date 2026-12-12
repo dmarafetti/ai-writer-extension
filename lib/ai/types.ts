@@ -2,7 +2,7 @@
  * Identifiers for the AI providers supported by the extension, matching the
  * `provider` value persisted in `chrome.storage.sync` by the options page.
  */
-export type AIProviderId = 'anthropic' | 'openai' | 'google';
+export type AIProviderId = 'anthropic' | 'openai' | 'google' | 'nearai';
 
 /**
  * A model offered in the options page's model selector. Items without a

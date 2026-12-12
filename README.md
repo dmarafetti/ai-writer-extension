@@ -43,7 +43,7 @@ into English sound like a native wrote them.
 
 ## 🔒 Privacy first
 
-- **Bring your own API key** — Claude (Anthropic), GPT (OpenAI) or Gemini (Google), your choice.
+- **Bring your own API key** — Claude (Anthropic), GPT (OpenAI), Gemini (Google) or NEAR AI Cloud, your choice.
 - Your key lives in `chrome.storage.local` and is **never synced** to your Google account.
 - Every request goes **directly from your browser** to the provider's API. No middleman server, no telemetry, no data collection. ([Privacy policy](PRIVACY_POLICY.md))
 
@@ -61,7 +61,7 @@ into English sound like a native wrote them.
 2. Open `chrome://extensions`, enable **Developer mode** (top right).
 3. Click **Load unpacked** → select the `.output/chrome-mv3` folder.
 4. Click the extension icon → **Settings** → pick a provider, paste your API key
-   ([Anthropic](https://console.anthropic.com/settings/keys) · [OpenAI](https://platform.openai.com/api-keys) · [Google](https://aistudio.google.com/apikey)),
+   ([Anthropic](https://console.anthropic.com/settings/keys) · [OpenAI](https://platform.openai.com/api-keys) · [Google](https://aistudio.google.com/apikey) · [NEAR AI](https://cloud.near.ai)),
    and choose your languages.
 5. Select some text anywhere, right-click → **AI Writing Assistant** → enjoy.
 
@@ -69,8 +69,11 @@ into English sound like a native wrote them.
 
 | Shortcut | Action |
 |---|---|
-| `Cmd/Ctrl + Shift + U` | Improve selected text (remappable at `chrome://extensions/shortcuts`) |
+| `Cmd/Ctrl + Shift + H` | Fix grammar of selected text |
+| `Cmd/Ctrl + Shift + U` | Improve selected text |
 | `Esc` | Close the overlay |
+
+Remap both at `chrome://extensions/shortcuts`.
 
 ## ⚙️ Settings
 

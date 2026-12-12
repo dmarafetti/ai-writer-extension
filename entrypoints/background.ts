@@ -9,7 +9,9 @@ import {
 import { parseSuggestions } from '../lib/parse';
 import { contextMenuVisibility } from '../lib/menus';
 import { getProvider } from '../lib/ai/registry';
+import { resolveModel } from '../lib/ai/resolve-model';
 import type { AIProviderId } from '../lib/ai/types';
+import { DEFAULT_EXPECTED_MS, updateExpectedMs, type ProgressUpdate } from '../lib/progress';
 
 export default defineBackground(() => {
   /**
@@ -20,10 +22,13 @@ export default defineBackground(() => {
     chrome.tabs.sendMessage(tabId, message).catch(() => {});
   }
 
-  // ── Keyboard shortcut (chrome.commands, remappable at chrome://extensions/shortcuts) ─
+  // ── Keyboard shortcuts (chrome.commands, remappable at chrome://extensions/shortcuts) ─
   chrome.commands.onCommand.addListener((command, tab) => {
-    if (command === 'improve-selection' && tab?.id) {
-      safeSend(tab.id, { type: 'AI_WRITER_TRIGGER_IMPROVE' });
+    if (!tab?.id) return;
+    if (command === 'improve-selection') {
+      safeSend(tab.id, { type: 'AI_WRITER_TRIGGER', action: 'improve' });
+    } else if (command === 'fix-grammar-selection') {
+      safeSend(tab.id, { type: 'AI_WRITER_TRIGGER', action: 'fix_grammar' });
     }
   });
 
@@ -149,8 +154,11 @@ export default defineBackground(() => {
       selectedText: text,
     });
 
+    const tabId = tab.id;
     try {
-      const result = await processWithAI(text, action);
+      const result = await processWithAI(text, action, undefined, (update) =>
+        safeSend(tabId, { type: 'AI_WRITER_PROGRESS', ...update })
+      );
       safeSend(tab.id, {
         type: 'AI_WRITER_RESULT',
         selectedText: text,
@@ -183,7 +191,7 @@ export default defineBackground(() => {
   }
 
   // ── Message Handler (from content/popup) ───────────────────────────────────
-  chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.type === 'AI_WRITER_SELECTION') {
       updateMenusForSelection(message.text || '');
       return;
@@ -191,7 +199,13 @@ export default defineBackground(() => {
     if (message.type === 'AI_WRITER_PROCESS') {
       (async () => {
         try {
-          const result = await processWithAI(message.text, message.action, message.settingsOverride);
+          // Requests from a page (keyboard shortcut) get progress updates in their
+          // overlay; the options page's "Test connection" has no tab and gets none.
+          const tabId = sender.tab?.id;
+          const onProgress = tabId === undefined
+            ? undefined
+            : (update: ProgressUpdate) => safeSend(tabId, { type: 'AI_WRITER_PROGRESS', ...update });
+          const result = await processWithAI(message.text, message.action, message.settingsOverride, onProgress);
           sendResponse({ success: true, suggestions: result });
         } catch (err: any) {
           sendResponse({ success: false, error: err.message });
@@ -210,6 +224,8 @@ export default defineBackground(() => {
     provider?: AIProviderId;
     apiKey?: string;
     model?: string;
+    /** True when the user explicitly entered the model id via "Custom model". */
+    customModel?: boolean;
     customPrompts?: Record<string, string>;
     mainLanguage?: LanguageId;
     nativeLanguage?: LanguageId;
@@ -217,17 +233,22 @@ export default defineBackground(() => {
 
   /**
    * Runs the given action's prompt (custom or default) against the configured AI provider
-   * and returns the parsed list of suggestions.
+   * and returns the parsed list of suggestions. `onProgress` is called at each stage so
+   * the overlay can show what is happening while the request is pending.
    */
   async function processWithAI(
     text: string,
     action: string,
-    settingsOverride?: StoredSettings
+    settingsOverride?: StoredSettings,
+    onProgress: (update: ProgressUpdate) => void = () => {}
   ): Promise<string[]> {
+    onProgress({ status: 'Preparing request…', percent: 5 });
     const stored: StoredSettings = await chrome.storage.sync.get([
-      'provider', 'apiKey', 'model', 'customPrompts', 'mainLanguage', 'nativeLanguage',
+      'provider', 'apiKey', 'model', 'customModel', 'customPrompts', 'mainLanguage', 'nativeLanguage',
     ]);
-    const { apiKey: localKey } = (await chrome.storage.local.get('apiKey')) as { apiKey?: string };
+    const { apiKey: localKey, requestDurations = {} } = (await chrome.storage.local.get([
+      'apiKey', 'requestDurations',
+    ])) as { apiKey?: string; requestDurations?: Record<string, number> };
     // The API key lives in storage.local (not synced); fall back to sync for
     // keys saved by older versions. settingsOverride (used by the options
     // page's "Test connection") wins over everything.
@@ -247,8 +268,32 @@ export default defineBackground(() => {
     const prompt = template.replaceAll('{{text}}', text);
 
     const provider = getProvider(settings.provider);
-    const command = provider.createCommand(settings.apiKey, settings.model || provider.defaultModel, prompt);
+    const model = resolveModel(provider, settings.model, settings.customModel);
+    const command = provider.createCommand(settings.apiKey, model, prompt);
+
+    // The request is not streamed, so the wait is estimated from how long earlier
+    // requests to this same model took (see lib/progress.ts).
+    const durationKey = `${provider.id}:${model}`;
+    const modelLabel = provider.models.find((m) => m.value === model)?.label || model;
+    onProgress({
+      status: `Waiting for ${modelLabel}…`,
+      percent: 10,
+      expectedMs: requestDurations[durationKey] || DEFAULT_EXPECTED_MS,
+    });
+    const startedAt = Date.now();
     const raw = await command.execute();
+    const elapsedMs = Date.now() - startedAt;
+
+    onProgress({ status: 'Reading response…', percent: 98 });
+    // Fire-and-forget: remembering the duration must not delay or fail the result.
+    chrome.storage.local
+      .set({
+        requestDurations: {
+          ...requestDurations,
+          [durationKey]: updateExpectedMs(requestDurations[durationKey], elapsedMs),
+        },
+      })
+      .catch(() => {});
 
     return parseSuggestions(raw);
   }
