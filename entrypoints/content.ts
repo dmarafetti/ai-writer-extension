@@ -1,5 +1,6 @@
 import { defineContentScript } from 'wxt/sandbox';
 import { clampPosition } from '../lib/text';
+import { waitingPercent, type ProgressUpdate } from '../lib/progress';
 
 export default defineContentScript({
   matches: ['<all_urls>'],
@@ -18,6 +19,14 @@ export default defineContentScript({
      * target.
      */
     let targetElement: Element | null = null;
+    /**
+     * Status line, percentage and bar of the loading overlay; null in any other state.
+     */
+    let progressView: { status: HTMLElement; percent: HTMLElement; bar: HTMLElement } | null = null;
+    /**
+     * Timer advancing the estimated percentage while waiting for the model's reply.
+     */
+    let progressTimer: number | undefined;
 
     // ── Track last focused editable element ───────────────────────────────────
     document.addEventListener('focusin', (e) => {
@@ -76,26 +85,31 @@ export default defineContentScript({
     chrome.runtime.onMessage.addListener((message) => {
       if (message.type === 'AI_WRITER_LOADING') {
         showOverlay('loading', message.selectedText);
+      } else if (message.type === 'AI_WRITER_PROGRESS') {
+        updateProgress(message);
       } else if (message.type === 'AI_WRITER_RESULT') {
         showOverlay('results', message.selectedText, message.suggestions, message.action, '', message.actionLabel);
       } else if (message.type === 'AI_WRITER_ERROR') {
         showOverlay('error', '', [], '', message.error);
+      } else if (message.type === 'AI_WRITER_TRIGGER') {
+        runSelectionAction(message.action);
       } else if (message.type === 'AI_WRITER_TRIGGER_IMPROVE') {
-        improveSelection();
+        // Legacy alias kept so older background builds still work during reload.
+        runSelectionAction('improve');
       }
     });
 
-    // ── Keyboard shortcut (chrome.commands "improve-selection", relayed by background) ─
+    // ── Keyboard shortcuts (chrome.commands, relayed by background) ─────────────
     /**
-     * Runs the "improve" action on the current selection and shows the overlay. Triggered
-     * by the extension keyboard shortcut via a message from the background worker.
+     * Runs an action on the current selection and shows the overlay. Triggered by
+     * extension keyboard shortcuts via a message from the background worker.
      */
-    function improveSelection() {
+    function runSelectionAction(action: string) {
       const text = getSelectedText();
-      if (text.length === 0) return;
+      if (text.length === 0 || !action) return;
       showOverlay('loading', text);
       chrome.runtime.sendMessage(
-        { type: 'AI_WRITER_PROCESS', text, action: 'improve' },
+        { type: 'AI_WRITER_PROCESS', text, action },
         (response) => {
           // Reading lastError also prevents Chrome's "Unchecked runtime.lastError"
           // console noise when the worker is gone (extension reloaded/updated).
@@ -104,12 +118,50 @@ export default defineContentScript({
             return;
           }
           if (response?.success) {
-            showOverlay('results', text, response.suggestions, 'improve');
+            showOverlay('results', text, response.suggestions, action);
           } else {
             showOverlay('error', '', [], '', response?.error || 'Unknown error');
           }
         }
       );
+    }
+
+    // ── Loading progress ───────────────────────────────────────────────────────
+    /**
+     * Writes a status line and percentage into the loading overlay.
+     */
+    function renderProgress(status: string, percent: number) {
+      if (!progressView) return;
+      const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+      progressView.status.textContent = status;
+      progressView.percent.textContent = `${clamped}%`;
+      progressView.bar.style.width = `${clamped}%`;
+      progressView.bar.parentElement?.setAttribute('aria-valuenow', String(clamped));
+    }
+
+    /**
+     * Applies a progress update from the background. Updates carrying `expectedMs`
+     * mark the wait for the model: the request is not streamed, so the percentage
+     * keeps advancing on an estimate (and the status shows the elapsed seconds)
+     * until the next update or the result arrives.
+     */
+    function updateProgress(update: ProgressUpdate) {
+      // Ignore updates for a request whose overlay was closed or already replaced.
+      if (!progressView) return;
+      clearInterval(progressTimer);
+      renderProgress(update.status, update.percent);
+      const { expectedMs } = update;
+      if (!expectedMs) return;
+
+      const startedAt = Date.now();
+      progressTimer = window.setInterval(() => {
+        const elapsedMs = Date.now() - startedAt;
+        const seconds = Math.floor(elapsedMs / 1000);
+        renderProgress(
+          seconds > 0 ? `${update.status} ${seconds}s` : update.status,
+          waitingPercent(update.percent, elapsedMs, expectedMs)
+        );
+      }, 200);
     }
 
     // ── Overlay UI ─────────────────────────────────────────────────────────────
@@ -190,11 +242,24 @@ export default defineContentScript({
       overlay.addEventListener('mousedown', (e) => e.preventDefault());
 
       if (state === 'loading') {
+        const status = el('span', 'color: #888; font-size: 12px; letter-spacing: 0.02em; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;', 'Processing with AI...');
+        status.setAttribute('role', 'status');
+        const percent = el('span', 'color: #7c6bff; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; flex-shrink: 0;', '0%');
+        const bar = el('div', 'height: 100%; width: 0%; background: #7c6bff; transition: width 0.2s linear;');
+        const track = el('div', 'height: 2px; background: #1e1e1e;', [bar]);
+        track.setAttribute('role', 'progressbar');
+        track.setAttribute('aria-valuemin', '0');
+        track.setAttribute('aria-valuemax', '100');
+        track.setAttribute('aria-valuenow', '0');
+        progressView = { status, percent, bar };
+
         overlay.append(
-          el('div', 'padding: 16px 18px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #1e1e1e;', [
-            el('div', 'width: 6px; height: 6px; background: #7c6bff; border-radius: 50%; animation: aiPulse 1s infinite;'),
-            el('span', 'color: #888; font-size: 12px; letter-spacing: 0.02em;', 'Processing with AI...'),
+          el('div', 'padding: 16px 18px; display: flex; align-items: center; gap: 10px;', [
+            el('div', 'width: 6px; height: 6px; background: #7c6bff; border-radius: 50%; flex-shrink: 0; animation: aiPulse 1s infinite;'),
+            status,
+            percent,
           ]),
+          track,
           el('div', 'padding: 12px 18px;', [
             el(
               'div',
@@ -324,6 +389,8 @@ export default defineContentScript({
     function removeOverlay() {
       overlay?.remove();
       overlay = null;
+      clearInterval(progressTimer);
+      progressView = null;
       savedRange = null;
       document.removeEventListener('mousedown', handleOutsideClick);
       document.removeEventListener('keydown', handleEscape);

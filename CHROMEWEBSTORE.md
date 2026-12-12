@@ -50,6 +50,7 @@ English
 | `https://api.anthropic.com/*` | host_permissions | Sends the user's selected text to Anthropic's API to generate suggestions, only when the user explicitly triggers an action and has configured Anthropic as their provider. |
 | `https://api.openai.com/*` | host_permissions | Sends the user's selected text to OpenAI's API to generate suggestions, only when the user explicitly triggers an action and has configured OpenAI as their provider. |
 | `https://generativelanguage.googleapis.com/*` | host_permissions | Sends the user's selected text to Google's Gemini API to generate suggestions, only when the user explicitly triggers an action and has configured Gemini as their provider. |
+| `https://cloud-api.near.ai/*` | host_permissions | Sends the user's selected text to NEAR AI Cloud to generate suggestions, only when the user explicitly triggers an action and has configured NEAR AI as their provider. |
 
 Note: the content script runs on all sites (`<all_urls>` in `content_scripts`) because the extension's single purpose is to work in any text field on any website the user is writing in. It only reads the user's explicit text selection and injects the suggestions panel; it does not read or collect page content.
 

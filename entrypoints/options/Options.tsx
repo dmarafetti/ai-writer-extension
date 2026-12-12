@@ -40,6 +40,7 @@ import {
   type LanguageId,
 } from '../../lib/prompts';
 import { getProvider, listProviders } from '../../lib/ai/registry';
+import { resolveModel } from '../../lib/ai/resolve-model';
 import type { AIProviderId } from '../../lib/ai/types';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -55,6 +56,12 @@ interface Settings {
   provider: Provider;
   apiKey: string;
   model: string;
+  /**
+   * True when the user picked "Custom model" and typed the id. Without it, a
+   * model that isn't in the provider's list (removed in an update) falls back
+   * to the provider's recommended one; see resolveModel.
+   */
+  customModel: boolean;
   customPrompts: Record<string, string>;
   /** Language the user wants writing assistance in (e.g. "Improve English"). */
   mainLanguage: LanguageId;
@@ -64,8 +71,8 @@ interface Settings {
 
 /**
  * Sentinel id for the "Custom model" dropdown item. It is never persisted:
- * settings.model always holds the actual model id, and a model id that isn't
- * in the provider's list is what marks the selection as custom.
+ * settings.model always holds the actual model id, and settings.customModel
+ * marks the selection as custom.
  */
 const CUSTOM_MODEL = 'custom';
 
@@ -78,6 +85,7 @@ const PROVIDER_MODELS_DESCRIPTION: Record<Provider, string> = {
   anthropic: 'Claude models',
   openai: 'GPT models',
   google: 'Gemini models',
+  nearai: 'NEAR AI Cloud models',
 };
 
 /**
@@ -93,8 +101,8 @@ const BASE_ACTIONS = [
 ];
 
 /**
- * The extension shortcut defaults to Command+Shift+U on Mac and Ctrl+Shift+U
- * elsewhere (see wxt.config.ts) — show the right modifier for this platform.
+ * Shortcut defaults use Command on Mac and Ctrl elsewhere (see wxt.config.ts) —
+ * show the right modifier for this platform.
  */
 const IS_MAC = /Mac/i.test(navigator.platform);
 
@@ -125,7 +133,8 @@ export default function Options() {
   const [settings, setSettings] = useState<Settings>({
     provider: 'anthropic',
     apiKey: '',
-    model: 'claude-sonnet-4-20250514',
+    model: getProvider('anthropic').defaultModel,
+    customModel: false,
     customPrompts: {},
     mainLanguage: DEFAULT_MAIN_LANGUAGE,
     nativeLanguage: DEFAULT_NATIVE_LANGUAGE,
@@ -137,14 +146,17 @@ export default function Options() {
   const [showKey, setShowKey] = useState(false);
 
   useEffect(() => {
-    chrome.storage.sync.get(['provider', 'apiKey', 'model', 'customPrompts', 'mainLanguage', 'nativeLanguage'], (data: Partial<Settings>) => {
+    chrome.storage.sync.get(['provider', 'apiKey', 'model', 'customModel', 'customPrompts', 'mainLanguage', 'nativeLanguage'], (data: Partial<Settings>) => {
       // The API key lives in storage.local (not synced to the Google account);
       // fall back to the sync copy for keys saved by older versions.
       chrome.storage.local.get('apiKey', (local: { apiKey?: string }) => {
         setSettings((prev) => ({
           ...prev,
           ...(data.provider && { provider: data.provider }),
-          ...(data.model && { model: data.model }),
+          // A saved model that was removed from the list shows the recommended
+          // one instead (requests already use it; Save persists it).
+          model: resolveModel(getProvider(data.provider ?? prev.provider), data.model, data.customModel),
+          customModel: !!data.customModel,
           ...(data.customPrompts && { customPrompts: data.customPrompts }),
           ...(data.mainLanguage && { mainLanguage: data.mainLanguage }),
           ...(data.nativeLanguage && { nativeLanguage: data.nativeLanguage }),
@@ -214,6 +226,7 @@ export default function Options() {
           provider: settings.provider,
           apiKey: settings.apiKey,
           model: settings.model,
+          customModel: settings.customModel,
         },
       });
       if (response?.success) {
@@ -230,13 +243,12 @@ export default function Options() {
 
   /**
    * Provider metadata (models, labels, placeholders) for the currently
-   * selected provider. A saved model that isn't in the list (typed by the
-   * user, or removed from the list in an update) shows up as "Custom model"
-   * with its id in the text box.
+   * selected provider. "Custom model" is shown when the user picked it
+   * explicitly, with the typed id in the text box.
    */
   const provider = getProvider(settings.provider);
   const models = provider.models;
-  const isCustomModel = !models.some((m) => m.value === settings.model);
+  const isCustomModel = settings.customModel;
 
   /**
    * Default prompts and action list for the currently selected language pair.
@@ -289,6 +301,7 @@ export default function Options() {
                             ...s,
                             provider: p,
                             model: getProvider(p).defaultModel,
+                            customModel: false,
                             apiKey: '',
                           }));
                         }}
@@ -354,9 +367,9 @@ export default function Options() {
                             if (value === CUSTOM_MODEL) {
                               // Keep the current id when re-selecting Custom, so
                               // reopening the dropdown doesn't wipe what was typed.
-                              setSettings((s) => (isCustomModel ? s : { ...s, model: '' }));
+                              setSettings((s) => (isCustomModel ? s : { ...s, model: '', customModel: true }));
                             } else {
-                              setSettings((s) => ({ ...s, model: value }));
+                              setSettings((s) => ({ ...s, model: value, customModel: false }));
                             }
                           }
                         }}
@@ -468,6 +481,14 @@ export default function Options() {
                     <Fieldset.Legend className="mb-4">Keyboard shortcuts</Fieldset.Legend>
                     <Fieldset.Group>
                       <div className="rounded-lg border border-edge bg-surface px-3.5 py-3">
+                        <div className="mb-2 flex items-center justify-between">
+                          <span className="text-xs text-muted">Fix grammar</span>
+                          <Kbd>
+                            <Kbd.Abbr keyValue={IS_MAC ? 'command' : 'ctrl'} />
+                            <Kbd.Abbr keyValue="shift" />
+                            <Kbd.Content>H</Kbd.Content>
+                          </Kbd>
+                        </div>
                         <div className="mb-2 flex items-center justify-between">
                           <span className="text-xs text-muted">Improve selected text</span>
                           <Kbd>

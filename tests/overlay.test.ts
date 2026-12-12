@@ -51,6 +51,48 @@ describe('suggestions overlay', () => {
     expect(overlay!.textContent).toContain('hello world');
   });
 
+  it('shows the status and percentage reported by the background while loading', () => {
+    messageListener!({ type: 'AI_WRITER_LOADING', selectedText: 'hello world' });
+    messageListener!({ type: 'AI_WRITER_PROGRESS', status: 'Preparing request…', percent: 5 });
+
+    const overlay = document.getElementById('ai-writer-overlay')!;
+    expect(overlay.textContent).toContain('Preparing request…');
+    expect(overlay.textContent).toContain('5%');
+    expect(overlay.querySelector('[role="progressbar"]')!.getAttribute('aria-valuenow')).toBe('5');
+  });
+
+  it('keeps advancing the percentage while waiting for the model', () => {
+    vi.useFakeTimers();
+    try {
+      messageListener!({ type: 'AI_WRITER_LOADING', selectedText: 'hello world' });
+      messageListener!({ type: 'AI_WRITER_PROGRESS', status: 'Waiting for Test Model…', percent: 10, expectedMs: 4000 });
+
+      const overlay = document.getElementById('ai-writer-overlay')!;
+      const bar = overlay.querySelector('[role="progressbar"]')!;
+      expect(bar.getAttribute('aria-valuenow')).toBe('10');
+
+      vi.advanceTimersByTime(2000);
+      const halfway = Number(bar.getAttribute('aria-valuenow'));
+      expect(halfway).toBeGreaterThan(10);
+      expect(overlay.textContent).toContain('Waiting for Test Model… 2s');
+
+      // Far past the expected duration it still must not claim to be finished.
+      vi.advanceTimersByTime(120000);
+      const late = Number(bar.getAttribute('aria-valuenow'));
+      expect(late).toBeGreaterThan(halfway);
+      expect(late).toBeLessThan(100);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('ignores progress updates once the overlay is no longer loading', () => {
+    messageListener!({ type: 'AI_WRITER_RESULT', selectedText: 'helo', suggestions: ['hello'], action: 'fix_grammar' });
+    messageListener!({ type: 'AI_WRITER_PROGRESS', status: 'Preparing request…', percent: 5 });
+
+    expect(document.getElementById('ai-writer-overlay')!.textContent).not.toContain('Preparing request…');
+  });
+
   it('shows the suggestions overlay when results arrive', () => {
     messageListener!({
       type: 'AI_WRITER_RESULT',
@@ -82,11 +124,28 @@ describe('suggestions overlay', () => {
     selection.removeAllRanges();
     selection.addRange(range);
 
-    messageListener!({ type: 'AI_WRITER_TRIGGER_IMPROVE' });
+    messageListener!({ type: 'AI_WRITER_TRIGGER', action: 'improve' });
 
     expect(document.getElementById('ai-writer-overlay')).not.toBeNull();
     expect(sendMessage).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'AI_WRITER_PROCESS', action: 'improve' }),
+      expect.any(Function)
+    );
+  });
+
+  it('runs fix_grammar when the fix-grammar shortcut fires', () => {
+    document.body.innerHTML = '<p id="para">texto mal escrito</p>';
+    const range = document.createRange();
+    range.selectNodeContents(document.getElementById('para')!);
+    const selection = window.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+
+    messageListener!({ type: 'AI_WRITER_TRIGGER', action: 'fix_grammar' });
+
+    expect(document.getElementById('ai-writer-overlay')).not.toBeNull();
+    expect(sendMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'AI_WRITER_PROCESS', action: 'fix_grammar' }),
       expect.any(Function)
     );
   });
@@ -126,7 +185,7 @@ describe('suggestions overlay', () => {
     input.setSelectionRange(0, input.value.length);
     window.getSelection()?.removeAllRanges();
 
-    messageListener!({ type: 'AI_WRITER_TRIGGER_IMPROVE' });
+    messageListener!({ type: 'AI_WRITER_TRIGGER', action: 'improve' });
 
     expect(document.getElementById('ai-writer-overlay')).not.toBeNull();
     expect(sendMessage).toHaveBeenCalledWith(

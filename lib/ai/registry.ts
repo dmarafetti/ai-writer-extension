@@ -2,9 +2,10 @@ import type { AIProvider, AIProviderId } from './types';
 import { AnthropicProvider } from './anthropic/anthropic-provider';
 import { OpenAIProvider } from './openai/openai-provider';
 import { GeminiProvider } from './google/gemini-provider';
+import { NearAIProvider } from './nearai/nearai-provider';
 
 /** All provider ids the extension supports, in the order they're offered to the user. */
-const ALL_PROVIDER_IDS: AIProviderId[] = ['anthropic', 'openai', 'google'];
+const ALL_PROVIDER_IDS: AIProviderId[] = ['anthropic', 'openai', 'google', 'nearai'];
 
 /**
  * Resolves the {@link AIProvider} for a given id, defaulting to Anthropic
@@ -19,6 +20,8 @@ export function getProvider(id?: string): AIProvider {
       return new OpenAIProvider();
     case 'google':
       return new GeminiProvider();
+    case 'nearai':
+      return new NearAIProvider();
     case 'anthropic':
     default:
       return new AnthropicProvider();
