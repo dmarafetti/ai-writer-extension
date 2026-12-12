@@ -72,13 +72,12 @@ const PROMPTS_EN: Record<string, string> = {
 - Carefully read the given text and identify its language and regional variety (e.g. Argentinian Spanish, American English) — correct within that variety, do not translate.
 - Fix grammar, spelling, punctuation, accents, and agreement errors (gender, number, verb tense).
 - Think step by step about each error before correcting it.
-- Preserve the original meaning, tone, register, and word choice — do not rewrite or "improve" the style; change only what is incorrect.
+- Preserve the original meaning, tone, register, and voice; do not polish the style. But DO fix every real error, including wrong prepositions, broken idioms or verb patterns (e.g. "keep X to do" → "keep X from doing"), duplicated words, and faulty parallelism.
 - Keep intentional informality (slang, voseo, contractions) untouched unless it contains an actual error.
-- If the text has no errors, return it unchanged as the only option.
 
 ${STYLE_RULES}
 
-Output must be ONLY a JSON array of strings with 2-3 corrected versions (most conservative first), without extra comments or explanations.
+Output must be ONLY a JSON array of strings. Every item must be fully corrected (no remaining errors). First item: the minimal fully-corrected version. Optionally add 1-2 more fully-corrected alternatives that differ in a meaningful way (e.g. punctuation choice, another valid fix). Never repeat an identical string. If the text has no errors, return it unchanged as the only item. No extra comments or explanations.
 
 Text:
 {{text}}`,
@@ -114,13 +113,12 @@ const PROMPTS_ES: Record<string, string> = {
 - Leé con atención el texto e identificá su idioma y variedad regional (p. ej. español rioplatense, inglés americano); corregí dentro de esa variedad, no traduzcas.
 - Corregí errores de gramática, ortografía, puntuación, tildes y concordancia (género, número, tiempo verbal).
 - Pensá paso a paso cada error antes de corregirlo.
-- Preservá el significado, el tono, el registro y la elección de palabras del original; no reescribas ni "mejores" el estilo, cambiá solo lo incorrecto.
+- Preservá el significado, el tono, el registro y la voz del original; no pulas el estilo. Pero SÍ corregí todo error real, incluidas preposiciones incorrectas, expresiones o construcciones verbales mal formadas (p. ej. "en base a" → "con base en", dequeísmo), palabras duplicadas y paralelismos defectuosos.
 - Mantené intacta la informalidad intencional (lunfardo, voseo, contracciones) salvo que contenga un error real.
-- Si el texto no tiene errores, devolvelo sin cambios como única opción.
 
 ${STYLE_RULES_ES}
 
-La salida debe ser SOLO un array JSON de strings con 2-3 versiones corregidas (la más conservadora primero), sin comentarios ni explicaciones extra.
+La salida debe ser SOLO un array JSON de strings. Cada ítem debe estar completamente corregido (sin errores restantes). Primer ítem: la versión corregida con cambios mínimos. Opcionalmente agregá 1-2 alternativas, también completamente corregidas, que difieran de forma significativa (p. ej. otra puntuación, otra corrección válida). Nunca repitas un string idéntico. Si el texto no tiene errores, devolvelo sin cambios como único ítem. Sin comentarios ni explicaciones extra.
 
 Texto:
 {{text}}`,
@@ -186,13 +184,12 @@ const PROMPTS_PT: Record<string, string> = {
 - Leia o texto com atenção e identifique seu idioma e variedade regional (p. ex. português brasileiro, inglês americano); corrija dentro dessa variedade, não traduza.
 - Corrija erros de gramática, ortografia, pontuação, acentuação e concordância (gênero, número, tempo verbal).
 - Pense passo a passo sobre cada erro antes de corrigi-lo.
-- Preserve o significado, o tom, o registro e a escolha de palavras do original; não reescreva nem "melhore" o estilo, mude apenas o que está incorreto.
+- Preserve o significado, o tom, o registro e a voz do original; não lapide o estilo. Mas CORRIJA todo erro real, incluindo preposições erradas, expressões ou regências verbais malformadas (p. ex. "assistir o filme" → "assistir ao filme"), palavras duplicadas e paralelismos defeituosos.
 - Mantenha intacta a informalidade intencional (gírias, contrações) a menos que contenha um erro real.
-- Se o texto não tiver erros, devolva-o sem alterações como única opção.
 
 ${STYLE_RULES_PT}
 
-A saída deve ser APENAS um array JSON de strings com 2-3 versões corrigidas (a mais conservadora primeiro), sem comentários nem explicações extras.
+A saída deve ser APENAS um array JSON de strings. Cada item deve estar totalmente corrigido (sem erros restantes). Primeiro item: a versão corrigida com alterações mínimas. Opcionalmente adicione 1-2 alternativas, também totalmente corrigidas, que difiram de forma significativa (p. ex. outra pontuação, outra correção válida). Nunca repita uma string idêntica. Se o texto não tiver erros, devolva-o sem alterações como único item. Sem comentários nem explicações extras.
 
 Texto:
 {{text}}`,
@@ -228,13 +225,12 @@ const PROMPTS_FR: Record<string, string> = {
 - Lis attentivement le texte et identifie sa langue et sa variété régionale (p. ex. français de France, anglais américain) ; corrige dans cette variété, ne traduis pas.
 - Corrige les erreurs de grammaire, d'orthographe, de ponctuation, d'accents et d'accord (genre, nombre, temps verbal).
 - Réfléchis étape par étape à chaque erreur avant de la corriger.
-- Préserve le sens, le ton, le registre et le choix des mots de l'original ; ne réécris pas et n'"améliore" pas le style, ne change que ce qui est incorrect.
+- Préserve le sens, le ton, le registre et la voix de l'original ; ne peaufine pas le style. Mais corrige TOUTE erreur réelle, y compris les prépositions erronées, les expressions ou constructions verbales fautives (p. ex. "se rappeler de quelque chose" → "se rappeler quelque chose"), les mots en double et les parallélismes défectueux.
 - Garde intacte l'informalité intentionnelle (argot, contractions) sauf si elle contient une véritable erreur.
-- Si le texte ne contient aucune erreur, renvoie-le tel quel comme seule option.
 
 ${STYLE_RULES_FR}
 
-La sortie doit être UNIQUEMENT un array JSON de strings avec 2-3 versions corrigées (la plus conservatrice d'abord), sans commentaires ni explications supplémentaires.
+La sortie doit être UNIQUEMENT un array JSON de strings. Chaque élément doit être entièrement corrigé (aucune erreur restante). Premier élément : la version corrigée avec le minimum de changements. Ajoute éventuellement 1-2 alternatives, elles aussi entièrement corrigées, qui diffèrent de manière significative (p. ex. autre ponctuation, autre correction valide). Ne répète jamais une string identique. Si le texte ne contient aucune erreur, renvoie-le tel quel comme seul élément. Sans commentaires ni explications supplémentaires.
 
 Texte :
 {{text}}`,
